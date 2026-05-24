@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚔️ GrammarQuest RPG</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nunito',sans-serif;background:#1a0a2e;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:16px 12px 40px;}
+#app{width:100%;max-width:560px;}
+.panel{background:linear-gradient(160deg,#1e1040 0%,#0f0a2a 100%);border-radius:20px;border:2px solid #3b1d6e;box-shadow:0 8px 32px #00000066;overflow:hidden;}
+.screen{max-height:94vh;overflow-y:auto;}
+
+/* ── TITLE ── */
+#title-screen{text-align:center;}
+.title-wrap{padding:36px 24px;}
+.title-art{font-size:80px;display:block;margin-bottom:16px;filter:drop-shadow(0 0 20px #a78bfa);}
+.title-logo{font-family:'Fredoka One',cursive;font-size:36px;color:#FFD700;text-shadow:0 0 20px #FFD70088;margin-bottom:6px;}
+.title-sub{font-size:14px;color:#c9b8ff;margin-bottom:28px;line-height:1.6;}
+.title-btn{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;border:none;padding:16px 52px;border-radius:50px;font-family:'Fredoka One',cursive;font-size:22px;cursor:pointer;box-shadow:0 4px 24px #7c3aed88;transition:transform .15s;}
+.title-btn:hover{transform:scale(1.05);}
+
+/* ── MAP ── */
+#map-screen{}
+.map-wrap{padding:18px 18px 24px;}
+.map-title{font-family:'Fredoka One',cursive;font-size:22px;color:#FFD700;text-align:center;margin-bottom:4px;}
+.map-sub{font-size:12px;color:#a78bfa;text-align:center;margin-bottom:18px;}
+.map-node{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;border:2px solid #3b1d6e;margin-bottom:9px;cursor:pointer;background:#12082a;transition:all .15s;}
+.map-node:hover:not(.locked){border-color:#7c3aed;background:#1e0d40;transform:translateX(4px);}
+.map-node.locked{opacity:.4;cursor:default;}
+.map-node.cleared{border-color:#22c55e;background:#052e16;}
+.map-node.current-node{border-color:#FFD700;background:#1e1000;box-shadow:0 0 16px #FFD70033;}
+.node-icon{font-size:34px;min-width:46px;text-align:center;}
+.node-info{flex:1;}
+.node-name{font-family:'Fredoka One',cursive;font-size:15px;}
+.node-desc{font-size:11px;color:#8b7db8;margin-top:2px;}
+.node-badge{font-size:11px;font-weight:800;padding:3px 10px;border-radius:10px;}
+.b-clear{background:#052e16;color:#22c55e;}
+.b-now{background:#1e1000;color:#FFD700;}
+.b-lock{background:#1a0a2e;color:#4c1d95;}
+.score-chip{text-align:center;margin-top:10px;}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#2d1060;border:1px solid #7c3aed;border-radius:12px;padding:4px 14px;font-size:13px;font-weight:800;color:#FFD700;}
+
+/* ── HUD ── */
+.hud{background:linear-gradient(90deg,#12082a,#1e0d40);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #3b1d6e;}
+.hud-left{display:flex;flex-direction:column;gap:4px;}
+.hud-name{font-family:'Fredoka One',cursive;font-size:15px;color:#FFD700;}
+.hp-row{display:flex;align-items:center;gap:6px;}
+.hp-lbl{font-size:11px;font-weight:800;color:#f87171;}
+.hp-bg{width:110px;height:10px;background:#3b1d6e;border-radius:5px;overflow:hidden;}
+.hp-fill{height:100%;background:linear-gradient(90deg,#ef4444,#f97316);border-radius:5px;transition:width .4s ease;}
+.hp-val{font-size:11px;font-weight:800;color:#fca5a5;}
+.hud-right{text-align:right;}
+.area-lbl{font-size:10px;color:#a78bfa;font-weight:800;letter-spacing:1px;text-transform:uppercase;}
+.area-nm{font-family:'Fredoka One',cursive;font-size:14px;color:#e879f9;}
+.sc-chip{background:#2d1060;border:1px solid #7c3aed;border-radius:12px;padding:3px 10px;font-size:12px;font-weight:800;color:#FFD700;margin-top:4px;}
+
+/* ── BATTLE SCENE ── */
+.battle-body{padding:14px 16px;}
+.scene-bg{border-radius:14px;padding:14px 12px;margin-bottom:12px;min-height:130px;display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden;}
+.enemy-side{text-align:center;flex:1;}
+.e-art{font-size:58px;display:block;transition:transform .15s;line-height:1.1;}
+.e-art.shake{animation:shake .4s;}
+.e-art.dead{animation:die .5s forwards;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@keyframes die{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.3) rotate(30deg)}}
+.e-name{font-family:'Fredoka One',cursive;font-size:13px;margin-top:4px;}
+.e-hp-bg{width:88px;height:8px;background:#3b1d6e;border-radius:4px;overflow:hidden;margin:4px auto 0;}
+.e-hp-fill{height:100%;background:linear-gradient(90deg,#22c55e,#86efac);border-radius:4px;transition:width .4s ease;}
+.e-hp-v{font-size:10px;font-weight:800;color:#86efac;margin-top:2px;}
+.vs-txt{font-family:'Fredoka One',cursive;font-size:22px;color:#FFD700;text-shadow:0 0 10px #FFD70066;padding:0 6px;}
+.hero-side{text-align:center;flex:1;}
+.h-art{font-size:52px;display:block;filter:drop-shadow(0 0 10px #818cf8);line-height:1.1;}
+.h-art.attack{animation:atk .3s;}
+.h-art.hurt{animation:hurt .4s;}
+@keyframes atk{0%{transform:translateX(0)}50%{transform:translateX(-18px)}100%{transform:translateX(0)}}
+@keyframes hurt{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(8px)}50%{transform:translateX(-8px)}}
+.h-name{font-family:'Fredoka One',cursive;font-size:12px;color:#a5b4fc;margin-top:4px;}
+.dmg-pop{position:absolute;font-family:'Fredoka One',cursive;font-size:26px;pointer-events:none;animation:pop .75s ease-out forwards;}
+.dmg-pop.good{color:#FFD700;text-shadow:0 0 10px #FFD700;right:28%;}
+.dmg-pop.bad{color:#f87171;text-shadow:0 0 10px #f87171;left:28%;}
+@keyframes pop{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-44px) scale(1.4)}}
+
+.story-box{background:#0d0620;border:1px solid #4c1d95;border-radius:12px;padding:12px 14px;font-size:13px;color:#ddd6fe;line-height:1.65;margin-bottom:11px;min-height:52px;}
+.story-cursor{display:inline-block;width:9px;height:13px;background:#a78bfa;animation:blink .6s infinite;vertical-align:middle;border-radius:2px;margin-left:2px;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+.pips{display:flex;gap:6px;justify-content:center;margin-bottom:11px;}
+.pip{width:28px;height:8px;border-radius:4px;background:#2d1060;border:1px solid #4c1d95;transition:background .3s;}
+.pip.done{background:linear-gradient(90deg,#7c3aed,#db2777);}
+.pip.cur{background:linear-gradient(90deg,#FFD700,#f97316);box-shadow:0 0 8px #FFD70055;}
+
+.q-card{background:#0d0620;border:1px solid #4c1d95;border-radius:14px;padding:13px 15px;margin-bottom:11px;}
+.q-lbl{font-size:10px;font-weight:800;letter-spacing:2px;color:#7c3aed;text-transform:uppercase;margin-bottom:6px;}
+.q-txt{font-size:16px;font-weight:800;color:#e2d9f3;line-height:1.6;margin-bottom:6px;}
+.q-tr{font-size:12px;color:#8b7db8;background:#1a0a2e;border-radius:8px;padding:6px 10px;margin-bottom:4px;}
+.q-hint{font-size:11px;color:#a78bfa;font-weight:800;}
+
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:11px;}
+.ch-btn{border:2px solid #3b1d6e;border-radius:12px;padding:12px 10px;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;text-align:center;background:#12082a;color:#ddd6fe;transition:all .12s;line-height:1.3;}
+.ch-btn:hover:not(:disabled){border-color:#7c3aed;background:#1e0d40;color:#fff;transform:scale(1.03);}
+.ch-btn.correct{border-color:#22c55e;background:#052e16;color:#86efac;}
+.ch-btn.wrong{border-color:#ef4444;background:#2d0a0a;color:#fca5a5;}
+
+.exp-box{background:#0d0620;border:2px solid transparent;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.65;margin-bottom:11px;display:none;}
+.exp-box.show{display:block;}
+.exp-box.ok{border-color:#22c55e;color:#86efac;}
+.exp-box.ng{border-color:#ef4444;color:#fca5a5;}
+.exp-ttl{font-weight:800;font-size:15px;margin-bottom:4px;}
+.exp-gp{margin-top:8px;padding:7px 10px;border-radius:8px;font-size:11px;font-weight:800;background:#1a0a2e;color:#c4b5fd;}
+
+.next-btn{width:100%;padding:13px;border-radius:14px;border:none;cursor:pointer;font-family:'Fredoka One',cursive;font-size:18px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;display:none;box-shadow:0 4px 16px #7c3aed44;transition:transform .12s;}
+.next-btn:hover{transform:scale(1.02);}
+
+/* ── EVENT ── */
+#event-screen{text-align:center;}
+.ev-wrap{padding:24px 20px;}
+.ev-art{font-size:70px;margin-bottom:12px;display:block;animation:bounce .7s infinite alternate;}
+@keyframes bounce{0%{transform:translateY(0)}100%{transform:translateY(-10px)}}
+.ev-title{font-family:'Fredoka One',cursive;font-size:28px;color:#FFD700;margin-bottom:6px;}
+.ev-score{font-size:44px;font-weight:900;color:#FFD700;margin-bottom:6px;}
+.ev-stars{font-size:28px;margin-bottom:14px;}
+.ev-msg{font-size:13px;color:#c9b8ff;line-height:1.7;margin-bottom:16px;white-space:pre-wrap;}
+.wrong-list{text-align:left;background:#0d0620;border:1px solid #4c1d95;border-radius:12px;padding:12px;margin-bottom:16px;}
+.wrong-title{font-size:12px;font-weight:800;color:#a78bfa;margin-bottom:8px;}
+.wrong-item{font-size:11px;color:#fca5a5;margin-bottom:6px;line-height:1.4;}
+.ev-btn{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;border:none;padding:14px 36px;border-radius:50px;font-family:'Fredoka One',cursive;font-size:18px;cursor:pointer;box-shadow:0 4px 16px #7c3aed44;transition:transform .12s;}
+.ev-btn:hover{transform:scale(1.04);}
+
+/* ── GAMEOVER ── */
+#gameover-screen{text-align:center;}
+.go-wrap{padding:36px 20px;}
+.go-art{font-size:70px;margin-bottom:14px;display:block;}
+.go-title{font-family:'Fredoka One',cursive;font-size:32px;color:#ef4444;text-shadow:0 0 20px #ef444488;margin-bottom:10px;}
+.go-msg{font-size:13px;color:#fca5a5;line-height:1.7;margin-bottom:24px;white-space:pre-wrap;}
+
+/* ── ENDING ── */
+#ending-screen{text-align:center;}
+.end-wrap{padding:36px 20px;}
+.end-art{font-size:80px;margin-bottom:14px;display:block;animation:spin 2s linear infinite;}
+@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+.end-title{font-family:'Fredoka One',cursive;font-size:32px;color:#FFD700;text-shadow:0 0 24px #FFD70088;margin-bottom:10px;}
+.end-score{font-size:52px;font-weight:900;color:#FFD700;}
+.end-lbl{font-size:12px;color:#a78bfa;margin-bottom:20px;}
+.end-msg{font-size:13px;color:#ddd6fe;line-height:1.8;margin-bottom:24px;white-space:pre-wrap;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ─── TITLE ─── -->
+<div id="title-screen" class="panel screen">
+  <div class="title-wrap">
+    <span class="title-art">⚔️</span>
+    <div class="title-logo">GrammarQuest RPG</div>
+    <div class="title-sub">
+      英文法の魔法で大魔女を倒せ！<br>
+      問題に正解して敵にダメージ！<br>
+      4つのダンジョンを制覇し<br>文法の勇者になれ！
+    </div>
+    <button class="title-btn" onclick="startAdventure()">はじめから ▶</button>
+    <div id="continue-wrap" style="display:none;margin-top:14px">
+      <button class="title-btn" id="continue-btn" onclick="continueAdventure()"
+        style="background:linear-gradient(135deg,#065f46,#047857);font-size:18px;padding:13px 36px">
+        ✨ 続きから ▶
+      </button>
+      <div id="save-info" style="margin-top:10px;font-size:12px;color:#6ee7b7;line-height:1.6"></div>
+    </div>
+    <div style="margin-top:16px">
+      <button onclick="resetSave()" style="background:none;border:1px solid #4c1d95;border-radius:20px;padding:6px 16px;font-size:11px;color:#7c3aed;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:800">
+        🗑️ セーブデータを消す
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MAP ─── -->
+<div id="map-screen" class="panel screen" style="display:none">
+  <div class="map-wrap">
+    <div class="map-title">🗺️ 冒険マップ</div>
+    <div class="map-sub" id="map-sub">行き先を選ぼう</div>
+    <div id="map-nodes"></div>
+    <div class="score-chip"><div class="chip">⭐ 総合スコア：<span id="map-score">0</span>pt</div></div>
+  </div>
+</div>
+
+<!-- ─── BATTLE ─── -->
+<div id="battle-screen" class="panel screen" style="display:none">
+  <div class="hud">
+    <div class="hud-left">
+      <div class="hud-name">🧙 勇者レン</div>
+      <div class="hp-row">
+        <span class="hp-lbl">HP</span>
+        <div class="hp-bg"><div class="hp-fill" id="hero-hp-bar" style="width:100%"></div></div>
+        <span class="hp-val" id="hero-hp-val">30/30</span>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="area-lbl">エリア</div>
+      <div class="area-nm" id="area-nm">—</div>
+      <div class="sc-chip">⭐ <span id="battle-sc">0</span>pt</div>
+    </div>
+  </div>
+
+  <div class="battle-body">
+    <div class="scene-bg" id="scene-bg">
+      <div class="enemy-side">
+        <span class="e-art" id="e-art">👾</span>
+        <div class="e-name" id="e-name">—</div>
+        <div class="e-hp-bg"><div class="e-hp-fill" id="e-hp-fill" style="width:100%"></div></div>
+        <div class="e-hp-v" id="e-hp-v">—</div>
+      </div>
+      <div class="vs-txt">VS</div>
+      <div class="hero-side">
+        <span class="h-art" id="h-art">🧙</span>
+        <div class="h-name">勇者レン</div>
+      </div>
+    </div>
+
+    <div class="story-box" id="story-box">…</div>
+    <div class="pips" id="pips"></div>
+    <div class="q-card" id="q-card" style="display:none">
+      <div class="q-lbl" id="q-lbl">問題 1/5</div>
+      <div class="q-txt" id="q-txt"></div>
+      <div class="q-tr" id="q-tr"></div>
+      <div class="q-hint" id="q-hint"></div>
+    </div>
+    <div class="choices" id="choices" style="display:none"></div>
+    <div class="exp-box" id="exp-box">
+      <div class="exp-ttl" id="exp-ttl"></div>
+      <div id="exp-body"></div>
+      <div class="exp-gp" id="exp-gp"></div>
+    </div>
+    <button class="next-btn" id="next-btn" onclick="onNext()">次へ ▶</button>
+  </div>
+</div>
+
+<!-- ─── EVENT (area clear) ─── -->
+<div id="event-screen" class="panel screen" style="display:none">
+  <div class="ev-wrap">
+    <span class="ev-art" id="ev-art">🎉</span>
+    <div class="ev-title" id="ev-title">クリア！</div>
+    <div class="ev-score" id="ev-score"></div>
+    <div class="ev-stars" id="ev-stars"></div>
+    <div class="ev-msg" id="ev-msg"></div>
+    <div class="wrong-list" id="ev-wrong" style="display:none">
+      <div class="wrong-title">📝 まちがえた問題</div>
+      <div id="ev-wrong-list"></div>
+    </div>
+    <button class="ev-btn" onclick="onEvBtn()">マップへ戻る 🗺️</button>
+  </div>
+</div>
+
+<!-- ─── GAME OVER ─── -->
+<div id="gameover-screen" class="panel screen" style="display:none">
+  <div class="go-wrap">
+    <span class="go-art">💀</span>
+    <div class="go-title">ゲームオーバー</div>
+    <div class="go-msg" id="go-msg">勇者は倒れてしまった…</div>
+    <button class="ev-btn" onclick="retryArea()">もう一度挑戦する 🔄</button>
+  </div>
+</div>
+
+<!-- ─── ENDING ─── -->
+<div id="ending-screen" class="panel screen" style="display:none">
+  <div class="end-wrap">
+    <span class="end-art">🌟</span>
+    <div class="end-title">魔王討伐！！</div>
+    <div class="end-msg" id="end-msg"></div>
+    <div class="end-score" id="end-score">0</div>
+    <div class="end-lbl">総合スコア</div>
+    <br><br>
+    <button class="ev-btn" onclick="backTitle()">タイトルへ戻る 🏠</button>
+  </div>
+</div>
+
+<script>
+/* ─── AUDIO ─── */
+const AC=new(window.AudioContext||window.webkitAudioContext)();
+function snd(type){
+  try{
+    if(AC.state==='suspended')AC.resume();
+    const t=AC.currentTime;
+    const plays=[];
+    if(type==='correct'){plays=[[523,0,.22,'sine',.28],[659,.1,.22,'sine',.28],[784,.2,.22,'sine',.28]];}
+    else if(type==='wrong'){plays=[[320,0,.22,'sawtooth',.18],[200,.15,.2,'sawtooth',.18]];}
+    else if(type==='level'){plays=[[392,0,.28,'sine',.22],[494,.1,.28,'sine',.22],[587,.2,.28,'sine',.22],[784,.32,.3,'sine',.22]];}
+    else if(type==='fanfare'){plays=[[523,0,.15,'sine',.25],[659,.15,.15,'sine',.25],[784,.3,.15,'sine',.25],[1047,.45,.5,'sine',.25],[784,.6,.12,'sine',.25],[1047,.72,.5,'sine',.25]];}
+    else if(type==='boss'){plays=[[200,0,.4,'square',.15],[150,.15,.35,'square',.15],[100,.3,.5,'square',.15]];}
+    plays.forEach(([f,st,d,tp,gv])=>{
+      const o=AC.createOscillator(),g=AC.createGain();
+      o.connect(g);g.connect(AC.destination);
+      o.type=tp;o.frequency.setValueAtTime(f,t+st);
+      g.gain.setValueAtTime(gv,t+st);
+      g.gain.exponentialRampToValueAtTime(.001,t+st+d);
+      o.start(t+st);o.stop(t+st+d);
+    });
+  }catch(e){}
+}
+// fix: plays must be let not const inside arrow func
+function playSound(type){
+  try{
+    if(AC.state==='suspended')AC.resume();
+    const now=AC.currentTime;
+    let plays=[];
+    if(type==='correct'){plays=[[523,0,.22,'sine',.28],[659,.1,.22,'sine',.28],[784,.2,.22,'sine',.28]];}
+    else if(type==='wrong'){plays=[[320,0,.22,'sawtooth',.18],[200,.15,.2,'sawtooth',.18]];}
+    else if(type==='level'){plays=[[392,0,.28,'sine',.22],[494,.1,.28,'sine',.22],[587,.2,.28,'sine',.22],[784,.32,.3,'sine',.22]];}
+    else if(type==='fanfare'){plays=[[523,0,.15,'sine',.25],[659,.15,.15,'sine',.25],[784,.3,.15,'sine',.25],[1047,.45,.5,'sine',.25],[784,.6,.12,'sine',.25],[1047,.72,.5,'sine',.25]];}
+    else if(type==='boss'){plays=[[200,0,.4,'square',.15],[150,.15,.35,'square',.15],[100,.3,.5,'square',.15]];}
+    plays.forEach(([f,st,d,tp,gv])=>{
+      const o=AC.createOscillator(),g=AC.createGain();
+      o.connect(g);g.connect(AC.destination);
+      o.type=tp;o.frequency.setValueAtTime(f,now+st);
+      g.gain.setValueAtTime(gv,now+st);
+      g.gain.exponentialRampToValueAtTime(.001,now+st+d);
+      o.start(now+st);o.stop(now+st+d);
+    });
+  }catch(e){}
+}
+
+/* ─── DATA ─── */
+const AREAS=[
+  // ━━ Unit 0: I am / Are you? / Do you? / I like ━━
+  {id:'forest1',name:'文法の森 ①',icon:'🌱',color:'#22c55e',bg:'linear-gradient(135deg,#052e16,#0f2d1a)',lv:'入門',
+   stageGroup:'forest',stageNum:1,stageTotal:10,
+   unit:'Unit 0',
+   enemies:[
+     {name:'スライム アイム',art:'🟢',hp:10,atk:3,glow:'#86efac',color:'#86efac',cat:'u0_iam',catName:'I am / You are'},
+     {name:'カメ アーユー',art:'🐢',hp:10,atk:3,glow:'#86efac',color:'#86efac',cat:'u0_areyou',catName:'Are you...? / I like...'},
+     {name:'ウサギ ドゥーユー',art:'🐰',hp:12,atk:3,glow:'#86efac',color:'#86efac',cat:'u0_doyou',catName:'Do you...?'},
+   ],
+   intro:'【文法の森 ①】Unit 0へようこそ！\n「I am...」「Are you...?」「Do you...?」\n自己紹介の基本魔法を習得しよう！',
+   clear:'ステージ①クリア！\nI am / Are you? / Do you? を習得！\n次のUnit へ進もう…',
+  },
+  // ━━ Unit 1: This/That・He/She・Is he/she? / Can you? ━━
+  {id:'forest2',name:'文法の森 ②',icon:'🌿',color:'#16a34a',bg:'linear-gradient(135deg,#052e16,#082e11)',lv:'入門',
+   stageGroup:'forest',stageNum:2,stageTotal:10,
+   unit:'Unit 1',
+   enemies:[
+     {name:'キノコ ディス',art:'🍄',hp:12,atk:3,glow:'#86efac',color:'#86efac',cat:'thisdat',catName:'This/That is... He/She is...'},
+     {name:'アヒル イズヒー',art:'🐦',hp:12,atk:3,glow:'#86efac',color:'#86efac',cat:'u1_ishe',catName:'Is he/she...?'},
+     {name:'リス カニュー',art:'🐿️',hp:14,atk:3,glow:'#86efac',color:'#86efac',cat:'can',catName:'Can you...?'},
+   ],
+   intro:'【文法の森 ②】Unit 1\n人物を紹介する魔法を覚えよう！\n「This is...」「He is...」「Can you...?」\nの呪文が鍵だ！',
+   clear:'ステージ②クリア！\nThis/That・He/She・Can you? を習得！\n次のステージへ…',
+  },
+  // ━━ Unit 3: 疑問詞 What/How/Where/Who/When/How many ━━
+  {id:'forest3',name:'文法の森 ③',icon:'🍃',color:'#15803d',bg:'linear-gradient(135deg,#052e16,#063b1a)',lv:'入門',
+   stageGroup:'forest',stageNum:3,stageTotal:10,
+   unit:'Unit 3',
+   enemies:[
+     {name:'キツネ ホワット',art:'🦊',hp:14,atk:3,glow:'#4ade80',color:'#4ade80',cat:'wh',catName:'疑問詞 What / Who'},
+     {name:'シカ ウェア',art:'🦌',hp:14,atk:4,glow:'#4ade80',color:'#4ade80',cat:'where',catName:'疑問詞 Where / When'},
+     {name:'フクロウ ハウ',art:'🦉',hp:16,atk:4,glow:'#4ade80',color:'#4ade80',cat:'how',catName:'疑問詞 How / How many'},
+   ],
+   intro:'【文法の森 ③】Unit 3\n疑問詞使いの魔物が現れた！\nWhat・How・Where・Who・When・\nHow many を使いこなせ！',
+   clear:'ステージ③クリア！\nすべての疑問詞を習得！\n次は一般動詞だ…',
+  },
+  // ━━ Unit 4: 一般動詞（肯定・否定・疑問）/ What time? / Don't ━━
+  {id:'forest4',name:'文法の森 ④',icon:'🌳',color:'#166534',bg:'linear-gradient(135deg,#052e16,#0a3d1f)',lv:'入門',
+   stageGroup:'forest',stageNum:4,stageTotal:10,
+   unit:'Unit 4',
+   enemies:[
+     {name:'カエル ライク',art:'🐸',hp:15,atk:4,glow:'#4ade80',color:'#4ade80',cat:'genv',catName:'一般動詞（肯定・否定）'},
+     {name:'サル ドゥー',art:'🐒',hp:15,atk:4,glow:'#4ade80',color:'#4ade80',cat:'qdo',catName:'Do疑問文 / What time?'},
+     {name:'トラ オード',art:'🐯',hp:18,atk:4,glow:'#4ade80',color:'#4ade80',cat:'ord',catName:'命令文 Don\'t...'},
+   ],
+   intro:'【文法の森 ④】Unit 4\n一般動詞・Do疑問文・命令文の\n魔物が現れた！\n「I play」「Do you...?」「Don\'t run!」',
+   clear:'ステージ④クリア！\n一般動詞・Do疑問文・命令文を習得！\n次は三単現だ…',
+  },
+  // ━━ Unit 5: 三人称単数現在形（肯定・否定・疑問） ━━
+  {id:'forest5',name:'文法の森 ⑤',icon:'🌲',color:'#14532d',bg:'linear-gradient(135deg,#052e16,#0d4524)',lv:'初級',
+   stageGroup:'forest',stageNum:5,stageTotal:10,
+   unit:'Unit 5',
+   enemies:[
+     {name:'タヌキ スリー',art:'🦝',hp:16,atk:4,glow:'#4ade80',color:'#4ade80',cat:'3ps',catName:'三単現 + s/es'},
+     {name:'オオカミ ネグス',art:'🐺',hp:16,atk:5,glow:'#4ade80',color:'#4ade80',cat:'neg',catName:'doesn\'t 否定文'},
+     {name:'ワシ ダズ',art:'🦅',hp:18,atk:5,glow:'#4ade80',color:'#4ade80',cat:'qdo',catName:'Does疑問文'},
+   ],
+   intro:'【文法の森 ⑤】Unit 5\n三人称単数現在形の魔物が現れた！\n「He plays」「She doesn\'t」\n「Does she...?」の呪文で倒せ！',
+   clear:'ステージ⑤クリア！\n三人称単数現在形を完全習得！\n次は代名詞の深化だ…',
+  },
+  // ━━ Unit 6: 代名詞 mine/yours・whose/which / Can I? / Why don't you? ━━
+  {id:'forest6',name:'文法の森 ⑥',icon:'❓',color:'#0f766e',bg:'linear-gradient(135deg,#042f2e,#0a3d35)',lv:'初級',
+   stageGroup:'forest',stageNum:6,stageTotal:10,
+   unit:'Unit 6',
+   enemies:[
+     {name:'カッパ フーズ',art:'🫧',hp:18,atk:5,glow:'#2dd4bf',color:'#2dd4bf',cat:'u6_whose',catName:'whose / which / 所有代名詞'},
+     {name:'カワウソ カナイ',art:'🦦',hp:18,atk:5,glow:'#2dd4bf',color:'#2dd4bf',cat:'u6_cani',catName:'Can I...? / Why don\'t you...?'},
+     {name:'サメ ミン',art:'🦈',hp:20,atk:5,glow:'#2dd4bf',color:'#2dd4bf',cat:'u6_whose',catName:'所有代名詞（応用）'},
+   ],
+   intro:'【文法の森 ⑥】Unit 6\n所有を問う魔物が現れた！\n「Whose is this?」「It\'s mine.」\n「Can I...?」「Why don\'t you...?」',
+   clear:'ステージ⑥クリア！\nwhose・所有代名詞・Can I? を習得！\nいよいよ後半へ…',
+  },
+  // ━━ Unit 7: 現在進行形 / 感嘆文 ━━
+  {id:'forest7',name:'文法の森 ⑦',icon:'⚡',color:'#065f46',bg:'linear-gradient(135deg,#052e16,#0d4524)',lv:'初級',
+   stageGroup:'forest',stageNum:7,stageTotal:10,
+   unit:'Unit 7',
+   enemies:[
+     {name:'ドラゴン プログ',art:'🦎',hp:20,atk:5,glow:'#34d399',color:'#34d399',cat:'prog',catName:'現在進行形 am/is/are + ing'},
+     {name:'フェニックス ワット',art:'🦜',hp:20,atk:5,glow:'#34d399',color:'#34d399',cat:'u7_excl',catName:'感嘆文 What a...! / How...!'},
+     {name:'ユニコーン ゴー',art:'🦄',hp:22,atk:6,glow:'#34d399',color:'#34d399',cat:'prog',catName:'進行形（応用）'},
+   ],
+   intro:'【文法の森 ⑦】Unit 7\n「今まさに起きていること」を\n伝える魔物が現れた！\n「I am running!」「What a day!」',
+   clear:'ステージ⑦クリア！\n現在進行形・感嘆文を習得！\n残り3ステージ…',
+  },
+  // ━━ Unit 8: 不定詞（名詞的用法）/ want to ━━
+  {id:'forest8',name:'文法の森 ⑧',icon:'🌟',color:'#047857',bg:'linear-gradient(135deg,#064e3b,#042d22)',lv:'初級',
+   stageGroup:'forest',stageNum:8,stageTotal:10,
+   unit:'Unit 8',
+   enemies:[
+     {name:'魔法使い ウォント',art:'🧙',hp:22,atk:5,glow:'#10b981',color:'#10b981',cat:'u8_wantto',catName:'want to + 動詞原形'},
+     {name:'精霊 トゥー',art:'🧝',hp:22,atk:6,glow:'#10b981',color:'#10b981',cat:'inf',catName:'不定詞（名詞的用法）'},
+     {name:'賢者 ルック',art:'🧜',hp:25,atk:6,glow:'#10b981',color:'#10b981',cat:'u8_look',catName:'look + 形容詞'},
+   ],
+   intro:'【文法の森 ⑧】Unit 8\n「したいこと・目標」を語る\n魔物が現れた！\n「I want to...」「to + 動詞原形」',
+   clear:'ステージ⑧クリア！\n不定詞・want to を習得！\nもう少しで森を完全制覇だ！',
+  },
+  // ━━ Unit 9: 一般動詞の過去形（規則・不規則） ━━
+  {id:'forest9',name:'文法の森 ⑨',icon:'🍂',color:'#92400e',bg:'linear-gradient(135deg,#2d1e00,#1a1200)',lv:'初級',
+   stageGroup:'forest',stageNum:9,stageTotal:10,
+   unit:'Unit 9',
+   enemies:[
+     {name:'ミイラ パスト',art:'🧟',hp:24,atk:6,glow:'#d97706',color:'#d97706',cat:'past',catName:'一般動詞の過去形（規則）'},
+     {name:'ゾンビ ウェント',art:'🪄',hp:24,atk:6,glow:'#d97706',color:'#d97706',cat:'past',catName:'一般動詞の過去形（不規則）'},
+     {name:'幽霊 ウッジュー',art:'👻',hp:26,atk:6,glow:'#f59e0b',color:'#f59e0b',cat:'u9_wouldyou',catName:'Would you like...?'},
+   ],
+   intro:'【文法の森 ⑨】Unit 9\n過去の出来事を語る魔物が現れた！\n「played」「went」「saw」…\n過去形の呪文で倒せ！',
+   clear:'ステージ⑨クリア！\n一般動詞の過去形を習得！\nいよいよ最終ボス戦だ！！',
+  },
+  // ━━ Unit 10: be動詞の過去形 / 過去進行形（ボス） ━━
+  {id:'forest10',name:'文法の森 ⑩ ボス',icon:'🏆',color:'#059669',bg:'linear-gradient(135deg,#064e3b,#022c22)',lv:'初級',
+   stageGroup:'forest',stageNum:10,stageTotal:10,
+   unit:'Unit 10',
+   enemies:[
+     {name:'森の守護者 ウォズ',art:'🛡️',hp:28,atk:6,glow:'#10b981',color:'#10b981',cat:'pastbe',catName:'be動詞の過去形 was/were'},
+     {name:'森の大魔導士',art:'🧜',hp:28,atk:7,glow:'#10b981',color:'#10b981',cat:'prog',catName:'過去進行形 was/were + ing'},
+     {name:'🌟 森のボス グリーン',art:'🌟',hp:42,atk:8,glow:'#10b981',color:'#10b981',cat:'mix1',catName:'中1 総合問題'},
+   ],
+   intro:'【文法の森 ⑩ 最終ボス戦】！！\nUnit 10の大精霊が現れた！\nbe動詞の過去形・過去進行形…\nこれまでの全魔法で戦え！！',
+   clear:'森のボスを倒した！！\n中学1年の文法をすべて習得！\nNEW ME 全Unit制覇！おめでとう！！',
+  },
+  // ━━━━━━ 魔法学校のダンジョン（中2：New Horizon 2）━━━━━━
+  // ── NH2 Stage 1: Unit 0 過去形復習 / Unit 1 will・be going to ──
+  {id:'dungeon1',name:'魔法学校 ①',icon:'🏫',color:'#6366f1',bg:'linear-gradient(135deg,#1e1b4b,#12104a)',lv:'中級',
+   stageGroup:'dungeon',stageNum:1,stageTotal:7,
+   unit:'NH2 Unit 0-1',
+   enemies:[
+     {name:'ゾンビ パスト',art:'🧟',hp:25,atk:5,glow:'#818cf8',color:'#818cf8',cat:'past',catName:'一般動詞の過去形（復習）'},
+     {name:'ゴースト ウィル',art:'👻',hp:25,atk:6,glow:'#818cf8',color:'#818cf8',cat:'nh2_will',catName:'未来形 will / be going to'},
+     {name:'魔法陣 エスブイ',art:'🔮',hp:28,atk:6,glow:'#818cf8',color:'#818cf8',cat:'nh2_svoo',catName:'SVOO / SVOC'},
+   ],
+   intro:'【魔法学校 ①】へようこそ！\n中2の魔法の学校だ。\n過去形の復習から始めて\nwill・be going to を習得しよう！',
+   clear:'魔法学校①クリア！\n過去形・will・be going to・\nSVOO/SVOCを習得！\n次の授業へ進もう…',
+  },
+  // ── NH2 Stage 2: Unit 2 接続詞 when/if/because/that ──
+  {id:'dungeon2',name:'魔法学校 ②',icon:'🔗',color:'#0891b2',bg:'linear-gradient(135deg,#0c4a6e,#082f49)',lv:'中級',
+   stageGroup:'dungeon',stageNum:2,stageTotal:7,
+   unit:'NH2 Unit 2',
+   enemies:[
+     {name:'蛇 ウェン',art:'🐍',hp:26,atk:6,glow:'#38bdf8',color:'#38bdf8',cat:'nh2_when',catName:'接続詞 when / because'},
+     {name:'蜘蛛 イフ',art:'🕷️',hp:26,atk:6,glow:'#38bdf8',color:'#38bdf8',cat:'nh2_if',catName:'接続詞 if'},
+     {name:'コウモリ ザット',art:'🦇',hp:28,atk:6,glow:'#38bdf8',color:'#38bdf8',cat:'nh2_that',catName:'接続詞 that'},
+   ],
+   intro:'【魔法学校 ②】\n接続詞の魔物が現れた！\n「when」「if」「because」「that」\nつなぎ言葉の呪文を使いこなせ！',
+   clear:'魔法学校②クリア！\n接続詞 when/if/because/that を習得！\n次は不定詞だ…',
+  },
+  // ── NH2 Stage 3: Unit 3 不定詞 3用法 ──
+  {id:'dungeon3',name:'魔法学校 ③',icon:'🎯',color:'#7c3aed',bg:'linear-gradient(135deg,#3b0764,#2e0653)',lv:'中級',
+   stageGroup:'dungeon',stageNum:3,stageTotal:7,
+   unit:'NH2 Unit 3',
+   enemies:[
+     {name:'竜 ノーミン',art:'🐉',hp:27,atk:6,glow:'#c4b5fd',color:'#c4b5fd',cat:'nh2_inf_n',catName:'不定詞（名詞的用法）'},
+     {name:'ワイバーン アドジェ',art:'🦕',hp:27,atk:6,glow:'#c4b5fd',color:'#c4b5fd',cat:'nh2_inf_adj',catName:'不定詞（形容詞的用法）'},
+     {name:'フェニックス アドゥ',art:'🦅',hp:30,atk:7,glow:'#c4b5fd',color:'#c4b5fd',cat:'nh2_inf_adv',catName:'不定詞（副詞的用法）'},
+   ],
+   intro:'【魔法学校 ③】\n不定詞の三形態使いが現れた！\n名詞的・形容詞的・副詞的用法…\n3つの不定詞魔法を習得せよ！',
+   clear:'魔法学校③クリア！\n不定詞3用法をすべて習得！\n次は助動詞の強化だ…',
+  },
+  // ── NH2 Stage 4: Unit 4 must / have to ──
+  {id:'dungeon4',name:'魔法学校 ④',icon:'⚖️',color:'#b45309',bg:'linear-gradient(135deg,#431407,#2c0d03)',lv:'中級',
+   stageGroup:'dungeon',stageNum:4,stageTotal:7,
+   unit:'NH2 Unit 4',
+   enemies:[
+     {name:'鎧武者 マスト',art:'🪖',hp:28,atk:6,glow:'#fbbf24',color:'#fbbf24',cat:'nh2_must',catName:'must / must not'},
+     {name:'裁判官 ハブトゥ',art:'⚖️',hp:28,atk:6,glow:'#fbbf24',color:'#fbbf24',cat:'nh2_haveto',catName:'have to / don\'t have to'},
+     {name:'守護竜 モーダル',art:'🔐',hp:30,atk:7,glow:'#f59e0b',color:'#f59e0b',cat:'nh2_must',catName:'義務・禁止・不必要（応用）'},
+   ],
+   intro:'【魔法学校 ④】\n義務と禁止の魔物が現れた！\n「must」「have to」\nその違いを正確に使いこなせ！',
+   clear:'魔法学校④クリア！\nmust / have to を習得！\n次は比較表現だ…',
+  },
+  // ── NH2 Stage 5: Unit 5-6 比較級・最上級・as...as / how to ──
+  {id:'dungeon5',name:'魔法学校 ⑤',icon:'📊',color:'#0f766e',bg:'linear-gradient(135deg,#042f2e,#021a1a)',lv:'中級',
+   stageGroup:'dungeon',stageNum:5,stageTotal:7,
+   unit:'NH2 Unit 5-6',
+   enemies:[
+     {name:'巨人 コンプ',art:'🗿',hp:28,atk:6,glow:'#2dd4bf',color:'#2dd4bf',cat:'comp',catName:'比較級（-er / more）'},
+     {name:'王者 スープ',art:'👑',hp:28,atk:6,glow:'#2dd4bf',color:'#2dd4bf',cat:'nh2_sup',catName:'最上級（-est / most）'},
+     {name:'双子 アズアズ',art:'⚖️',hp:30,atk:7,glow:'#14b8a6',color:'#14b8a6',cat:'nh2_asas',catName:'as ... as / how to'},
+   ],
+   intro:'【魔法学校 ⑤】\n比較の魔物が現れた！\n「bigger」「the biggest」\n「as ... as」「how to」を使いこなせ！',
+   clear:'魔法学校⑤クリア！\n比較級・最上級・as...as・\nhow to を習得！残り2つだ…',
+  },
+  // ── NH2 Stage 6: Unit 7 受動態（基本・疑問・否定） ──
+  {id:'dungeon6',name:'魔法学校 ⑥',icon:'🔀',color:'#9f1239',bg:'linear-gradient(135deg,#4c0519,#2d0210)',lv:'上級',
+   stageGroup:'dungeon',stageNum:6,stageTotal:7,
+   unit:'NH2 Unit 7',
+   enemies:[
+     {name:'呪われし騎士',art:'🤺',hp:30,atk:7,glow:'#fb7185',color:'#fb7185',cat:'pass',catName:'受動態（基本形）'},
+     {name:'魔法鎧 パッシブ',art:'🛡️',hp:30,atk:7,glow:'#fb7185',color:'#fb7185',cat:'nh2_pass_q',catName:'受動態（疑問文・否定文）'},
+     {name:'古代の番人',art:'🗺️',hp:32,atk:7,glow:'#f43f5e',color:'#f43f5e',cat:'nh2_pass_by',catName:'受動態（by以外の前置詞）'},
+   ],
+   intro:'【魔法学校 ⑥】\n「される」受動態の魔物が現れた！\n「is made」「was written」…\n受動態の呪文を完全習得せよ！',
+   clear:'魔法学校⑥クリア！\n受動態をすべて習得！\nいよいよ最終決戦だ！！',
+  },
+  // ── NH2 Stage 7: ボス戦（中2総合） ──
+  {id:'dungeon7',name:'魔法学校 ⑦ ボス',icon:'🏆',color:'#7c3aed',bg:'linear-gradient(135deg,#3b0764,#1e0433)',lv:'上級',
+   stageGroup:'dungeon',stageNum:7,stageTotal:7,
+   unit:'NH2 総合',
+   enemies:[
+     {name:'魔法学校の主 フューチャ',art:'🧙',hp:35,atk:7,glow:'#a78bfa',color:'#a78bfa',cat:'nh2_will',catName:'will / be going to（最終）'},
+     {name:'大魔法使い インフィニ',art:'🧙‍♀️',hp:35,atk:7,glow:'#a78bfa',color:'#a78bfa',cat:'nh2_inf_adv',catName:'不定詞（最終）'},
+     {name:'👑 学校の魔王',art:'👑',hp:50,atk:9,glow:'#7c3aed',color:'#c4b5fd',cat:'nh2_mix',catName:'中2 総合問題'},
+   ],
+   intro:'【魔法学校 ⑦ 最終ボス戦】！！\nNew Horizon 2 の魔王が現れた！\nwill・不定詞・接続詞・比較・受動態…\nすべての魔法を解放せよ！！',
+   clear:'魔法学校の魔王を倒した！！\nNew Horizon 2 全Unit制覇！\n中学2年の文法を完全習得！\nおめでとう！！',
+  },
+];
+
+
+const QB={
+  // ── Unit 0: I am / You are ──
+  u0_iam:[
+    {q:'___ Ken. Nice to meet you.',tr:'私はケンです。はじめまして。',hint:'「私は」は？',ch:['I am','I is','Me am','Am I'],a:0,ex:'「私は〜です」は「I am + 名前」。',gp:'📌 I am ～. = 私は〜です。'},
+    {q:'___ a student.',tr:'私は生徒です。',hint:'I のあとは？',ch:['I am','I is','I are','Me am'],a:0,ex:'「I」のあとは必ず「am」。',gp:'📌 I am / You are / He・She・It is'},
+    {q:'She ___ happy.',tr:'彼女は幸せです。',hint:'She は3人称単数！',ch:['am','is','are','be'],a:1,ex:'She は3人称単数なので「is」。',gp:'📌 He/She/It → is'},
+    {q:'They ___ my friends.',tr:'彼らは私の友達です。',hint:'They は複数！',ch:['am','is','are','be'],a:2,ex:'They は複数なので「are」。',gp:'📌 We/You/They → are'},
+    {q:'You ___ very kind.',tr:'あなたはとても親切です。',hint:'You のあとは？',ch:['am','is','are','be'],a:2,ex:'「You」のあとは「are」。',gp:'📌 You → are'},
+    {q:'We ___ in Japan.',tr:'私たちは日本にいます。',hint:'We は複数！',ch:['am','is','are','be'],a:2,ex:'We は複数なので「are」。',gp:'📌 We → are'},
+  ],
+  // ── Unit 0: Are you...? / I like... ──
+  u0_areyou:[
+    {q:'___ you a student?',tr:'あなたは生徒ですか？',hint:'be動詞の疑問文は？',ch:['Do','Does','Are','Is'],a:2,ex:'You のbe動詞疑問文は「Are」。',gp:'📌 Are you ～? → Yes, I am. / No, I\'m not.'},
+    {q:'Are you from Japan? — Yes, ___ .',tr:'はい、そうです。',hint:'Are you の返答は？',ch:['I am','I do','I like','I have'],a:0,ex:'Are you の返答は「Yes, I am.」。',gp:'📌 Are you ～? → Yes, I am. / No, I\'m not.'},
+    {q:'I ___ soccer.',tr:'私はサッカーが好きです。',hint:'「好き」は？',ch:['am','is','like','have'],a:2,ex:'「好き」は「like」。',gp:'📌 I like ～. = 私は〜が好きです。'},
+    {q:'I ___ math.',tr:'私は数学が好きではありません。',hint:'like の否定は？',ch:["don't like","am not like","isn't like","not like"],a:0,ex:'like の否定は「don\'t like」。',gp:'📌 I don\'t like ～. = 私は〜が好きではありません。'},
+    {q:'Do you like music? — ___ , I do.',tr:'はい、好きです。',hint:'肯定の返答は？',ch:['No','Yes','Not','Do'],a:1,ex:'Do疑問文の肯定の返答は「Yes, I do.」。',gp:'📌 Do you like ～? → Yes, I do. / No, I don\'t.'},
+    {q:'___ is your favorite color?',tr:'あなたの好きな色は何ですか？',hint:'「何の〜」は？',ch:['Who','Where','What','When'],a:2,ex:'「何」を聞くときは「What」。',gp:'📌 What is your favorite ～? = 好きな〜は何ですか？'},
+  ],
+  // ── Unit 0: Do you...? ──
+  u0_doyou:[
+    {q:'___ you play soccer?',tr:'あなたはサッカーをしますか？',hint:'一般動詞の疑問文は？',ch:['Are','Is','Do','Does'],a:2,ex:'You への一般動詞疑問文は「Do」。',gp:'📌 Do you ～? → Yes, I do. / No, I don\'t.'},
+    {q:'Do you like cats? — No, ___ .',tr:'いいえ、好きではありません。',hint:'否定の返答は？',ch:["I don't","I do","I am not","I can't"],a:0,ex:'Do疑問文の否定の返答は「No, I don\'t.」。',gp:'📌 No, I don\'t.（I doの否定）'},
+    {q:'Do you have a pet? — Yes, ___ .',tr:'はい、飼っています。',hint:'肯定の返答は？',ch:['I am','I do','I have','I like'],a:1,ex:'Do疑問文の返答は「Yes, I do.」。',gp:'📌 Do you ～? → Yes, I do.'},
+    {q:'___ you speak English?',tr:'あなたは英語を話しますか？',hint:'一般動詞の疑問文は？',ch:['Are','Is','Can','Do'],a:3,ex:'You への一般動詞疑問文は「Do」。',gp:'📌 Do + you + 動詞原形?'},
+    {q:'Do you study every day?',tr:'あなたは毎日勉強しますか？',hint:'この文の主語は？',ch:['He','She','I（you）','They'],a:2,ex:'Do you の「you」が主語で「I（あなた）」のこと。',gp:'📌 Do you ～? の返答は I で答える'},
+    {q:'___ you like Japanese food?',tr:'あなたは和食が好きですか？',hint:'一般動詞の疑問文は？',ch:['Are','Is','Do','Does'],a:2,ex:'You への一般動詞疑問文は「Do」。',gp:'📌 Do you like ～? = 〜が好きですか？'},
+  ],
+  // ── Unit 1: Is he/she...? ──
+  u1_ishe:[
+    {q:'___ he a teacher?',tr:'彼は先生ですか？',hint:'He のbe動詞疑問文は？',ch:['Are','Am','Is','Do'],a:2,ex:'He のbe動詞疑問文は「Is」。',gp:'📌 Is he/she ～? → Yes, he/she is. / No, he/she isn\'t.'},
+    {q:'Is she your friend? — Yes, ___ .',tr:'はい、そうです。',hint:'Is she の返答は？',ch:['she is','she does','she can','she has'],a:0,ex:'Is she の返答は「Yes, she is.」。',gp:'📌 Is she ～? → Yes, she is. / No, she isn\'t.'},
+    {q:'___ he from America?',tr:'彼はアメリカ出身ですか？',hint:'He のbe動詞疑問文は？',ch:['Do','Are','Is','Does'],a:2,ex:'He のbe動詞疑問文は「Is」。',gp:'📌 Is he ～?'},
+    {q:'Is he kind? — No, ___ .',tr:'いいえ、違います。',hint:'否定の返答は？',ch:["he isn't","he doesn't","he aren't","he won't"],a:0,ex:'Is he の否定の返答は「No, he isn\'t.」。',gp:'📌 No, he isn\'t. = いいえ、違います。'},
+    {q:'He ___ a doctor.',tr:'彼は医者ではありません。',hint:'is の否定は？',ch:["isn't","aren't","don't","doesn't"],a:0,ex:'is の否定は「isn\'t（is not）」。',gp:'📌 is not = isn\'t'},
+    {q:'___ she your sister?',tr:'彼女はあなたの妹ですか？',hint:'She のbe動詞疑問文は？',ch:['Do','Are','Am','Is'],a:3,ex:'She のbe動詞疑問文は「Is」。',gp:'📌 Is she ～?'},
+  ],
+  // ── Unit 6: whose / which / 所有代名詞 ──
+  u6_whose:[
+    {q:'___ bag is this?',tr:'これは誰のかばんですか？',hint:'「誰の」は？',ch:['What','Who','Whose','Which'],a:2,ex:'「誰の」は「Whose」。',gp:'📌 Whose + 名詞 + is this? = これは誰の〜ですか？'},
+    {q:'This bag is ___.',tr:'このかばんは私のものです。',hint:'「私のもの」は？',ch:['my','mine','me','I'],a:1,ex:'「私のもの」は所有代名詞「mine」。',gp:'📌 my（形容詞）→ mine（代名詞）「私のもの」'},
+    {q:'Whose book is this? — It\'s ___.',tr:'これはあなたのものです。',hint:'「あなたのもの」は？',ch:['your','you','yours','yourself'],a:2,ex:'「あなたのもの」は所有代名詞「yours」。',gp:'📌 your → yours「あなたのもの」'},
+    {q:'___ do you like, cats or dogs?',tr:'猫と犬、どちらが好きですか？',hint:'「どちら」は？',ch:['What','Who','Whose','Which'],a:3,ex:'選択肢から選ぶ「どちら」は「Which」。',gp:'📌 Which do you like, A or B? = AとBどちらが好き？'},
+    {q:'That pen is ___.',tr:'あのペンは彼のものです。',hint:'「彼のもの」は？',ch:['him','his','he','himself'],a:1,ex:'「彼のもの」は所有代名詞「his」（形容詞と同形）。',gp:'📌 his（形容詞）= his（代名詞）「彼のもの」'},
+    {q:'___ notebook is this? — It\'s hers.',tr:'これは誰のノートですか？彼女のものです。',hint:'「誰の」は？',ch:['What','Who','Whose','Which'],a:2,ex:'「誰の〜か」を聞くときは「Whose」。',gp:'📌 hers = her\'s ではなく「hers」（her → hers）'},
+  ],
+  // ── Unit 6: Can I...? / Why don't you...? ──
+  u6_cani:[
+    {q:'___ I use your pen?',tr:'あなたのペンを使ってもいいですか？',hint:'許可を求めるときは？',ch:['Do','Am','Can','Why'],a:2,ex:'許可を求めるときは「Can I ～?」。',gp:'📌 Can I ～? = ～してもいいですか？'},
+    {q:'Can I open the window? — ___, please do.',tr:'はい、どうぞ。',hint:'Can I への肯定の返答は？',ch:['No','Sure','Can','Why'],a:1,ex:'Can I への肯定の返答は「Sure.」や「Of course.」。',gp:'📌 Sure. / Of course. / Go ahead. = どうぞ。'},
+    {q:'Why ___ you join the club?',tr:'クラブに参加してみたら？',hint:'提案の表現は？',ch:["don't","can't","aren't","isn't"],a:0,ex:'提案の表現は「Why don\'t you ～?」。',gp:'📌 Why don\'t you ～? = ～したらどう？（提案）'},
+    {q:'Why don\'t you ___ some rest?',tr:'少し休んだらどう？',hint:'Why don\'t you のあとは？',ch:['takes','took','taking','take'],a:3,ex:'Why don\'t you のあとは動詞原形「take」。',gp:'📌 Why don\'t you + 動詞原形?'},
+    {q:'Can I sit here? — I\'m sorry, ___ .',tr:'すみません、できません。',hint:'否定の返答は？',ch:["you can't","you don't","you aren't","you won't"],a:0,ex:'Can I への否定の返答は「I\'m sorry, you can\'t.」など。',gp:'📌 I\'m sorry, you can\'t. = すみません、できません。'},
+    {q:'___ don\'t you try it?',tr:'試してみたらどう？',hint:'「〜したらどう？」は？',ch:['What','Why','How','Where'],a:1,ex:'提案の「Why don\'t you ～?」。',gp:'📌 Why don\'t you ～? = ～してみたら？（提案）'},
+  ],
+  // ── Unit 7: 感嘆文 ──
+  u7_excl:[
+    {q:'___ a beautiful flower!',tr:'なんて美しい花でしょう！',hint:'感嘆文（名詞あり）は？',ch:['How','What','Such','So'],a:1,ex:'名詞を含む感嘆文は「What + a + 形容詞 + 名詞!」。',gp:'📌 What a + 形容詞 + 名詞! = なんて〜な〜でしょう！'},
+    {q:'___ fast he runs!',tr:'彼はなんて速く走るのでしょう！',hint:'感嘆文（副詞・形容詞のみ）は？',ch:['What','How','Such','So'],a:1,ex:'副詞・形容詞のみの感嘆文は「How + 形容詞/副詞!」。',gp:'📌 How + 形容詞/副詞! = なんて〜でしょう！'},
+    {q:'What ___ nice day!',tr:'なんていい日なのでしょう！',hint:'What a の後ろは？',ch:['a','an','the','—'],a:0,ex:'「What a + 形容詞 + 名詞!」の形。',gp:'📌 What a ～! の「a/an」を忘れずに！'},
+    {q:'How ___ this song is!',tr:'この歌はなんて美しいのでしょう！',hint:'How + 形容詞 + 名詞 + is!',ch:['beauty','beautiful','beautifully','beautify'],a:1,ex:'How のあとは形容詞「beautiful」。',gp:'📌 How + 形容詞 + 主語 + 動詞!'},
+    {q:'What ___ exciting game!',tr:'なんてわくわくするゲームでしょう！',hint:'exciting は母音始まり？子音始まり？',ch:['a','an','the','—'],a:1,ex:'「exciting」は母音（e）始まりなので「an」。',gp:'📌 母音始まりの形容詞の前は an（an interesting, an exciting）'},
+    {q:'___ beautiful this view is!',tr:'この眺めはなんて美しいのでしょう！',hint:'副詞・形容詞のみの感嘆文は？',ch:['What','How','Such','So'],a:1,ex:'形容詞のみの感嘆文は「How + 形容詞!」。',gp:'📌 How + 形容詞 + 主語 + 動詞!'},
+  ],
+  // ── Unit 8: want to ──
+  u8_wantto:[
+    {q:'I ___ to be a doctor.',tr:'私は医者になりたいです。',hint:'「〜したい」は？',ch:['like','want','go','have'],a:1,ex:'「〜したい」は「want to + 動詞原形」。',gp:'📌 want to + 動詞原形 = 〜したい'},
+    {q:'She wants ___ study English.',tr:'彼女は英語を勉強したいと思っています。',hint:'wants のあとは？',ch:['to','for','at','of'],a:0,ex:'want to / wants to のあとは動詞原形。',gp:'📌 wants to + 動詞原形（3単現はwants）'},
+    {q:'What do you ___ to do?',tr:'あなたは何をしたいですか？',hint:'「したい」は？',ch:['like','want','go','play'],a:1,ex:'「何をしたいか」を聞くときは「What do you want to do?」。',gp:'📌 What do you want to do? = 何がしたいですか？'},
+    {q:'I want to ___ to Kyoto.',tr:'私は京都へ行きたいです。',hint:'want to のあとは動詞原形！',ch:['goes','went','going','go'],a:3,ex:'want to のあとは動詞原形「go」。',gp:'📌 want to + 動詞原形（原形！）'},
+    {q:'He ___ to play soccer.',tr:'彼はサッカーをしたいと思っています。',hint:'He のとき want は？',ch:['want','wants','wanted','wanting'],a:1,ex:'He（3単現）のとき「wants to」。',gp:'📌 He/She/It → wants to'},
+    {q:'What do you want to ___?',tr:'あなたは何になりたいですか？',hint:'want to のあとは？',ch:['be','am','is','are'],a:0,ex:'want to のあとは動詞原形「be」。',gp:'📌 want to be ～ = 〜になりたい'},
+  ],
+  // ── Unit 8: look + 形容詞 ──
+  u8_look:[
+    {q:'You ___ happy.',tr:'あなたは幸せそうに見えます。',hint:'「〜に見える」は？',ch:['look','see','watch','find'],a:0,ex:'「〜に見える」は「look + 形容詞」。',gp:'📌 look + 形容詞 = 〜に見える（lookは知覚動詞）'},
+    {q:'She looks ___.',tr:'彼女は疲れているように見えます。',hint:'「疲れた」は？',ch:['tire','tired','tiring','tiredly'],a:1,ex:'look のあとは形容詞「tired」。',gp:'📌 look tired = 疲れて見える'},
+    {q:'This cake looks ___.',tr:'このケーキはおいしそうに見えます。',hint:'「おいしそう」は？',ch:['good','well','goodly','nicely'],a:0,ex:'look のあとは形容詞「good」。副詞の「well」ではない。',gp:'📌 look good = 良さそうに見える（形容詞を使う）'},
+    {q:'He ___ like his father.',tr:'彼はお父さんに似ています。',hint:'「〜に似ている」は？',ch:['looks','sees','watches','finds'],a:0,ex:'「〜に似ている」は「look like + 名詞」。',gp:'📌 look like + 名詞 = 〜に似ている'},
+    {q:'You look ___ today.',tr:'あなたは今日元気そうに見えます。',hint:'「元気な」は？',ch:['good','well','goodly','greatly'],a:0,ex:'look のあとは形容詞「good」。',gp:'📌 look + 形容詞（副詞ではなく形容詞！）'},
+    {q:'The weather ___ nice.',tr:'天気はよさそうに見えます。',hint:'「〜に見える」は？',ch:['looks','sees','watches','has'],a:0,ex:'「〜に見える」は「look」（主語がThe weatherなのでlooks）。',gp:'📌 look / looks（3単現）+ 形容詞'},
+  ],
+  // ── Unit 9: Would you like...? ──
+  u9_wouldyou:[
+    {q:'___ you like some tea?',tr:'お茶はいかがですか？',hint:'「〜はいかがですか？」は？',ch:['Do','Will','Would','Can'],a:2,ex:'丁寧な申し出は「Would you like ～?」。',gp:'📌 Would you like ～? = 〜はいかがですか？（丁寧な申し出）'},
+    {q:'Would you like some cake? — Yes, ___ .',tr:'はい、ください。',hint:'Would you like の肯定の返答は？',ch:['please','I do','I like','I want'],a:0,ex:'Would you like への肯定の返答は「Yes, please.」。',gp:'📌 Yes, please. = はい、ください。'},
+    {q:'Would you like more juice? — No, ___ .',tr:'いいえ、結構です。',hint:'Would you like の否定の返答は？',ch:['I don\'t','thank you','I won\'t','I can\'t'],a:1,ex:'Would you like への否定の返答は「No, thank you.」。',gp:'📌 No, thank you. = いいえ、結構です。'},
+    {q:'Would you like ___ go to the party?',tr:'パーティーに行きませんか？',hint:'Would you like to のあとは？',ch:['to','for','at','of'],a:0,ex:'Would you like to + 動詞原形。',gp:'📌 Would you like to + 動詞原形 = 〜しませんか？（勧誘）'},
+    {q:'___ you like to join us?',tr:'私たちに加わりませんか？',hint:'「〜しませんか？」は？',ch:['Do','Will','Would','Can'],a:2,ex:'勧誘の「〜しませんか？」は「Would you like to ～?」。',gp:'📌 Would you like to ～? = 〜しませんか？'},
+    {q:'Would you like some help? — ___, thank you.',tr:'いいえ、結構です、ありがとう。',hint:'断るときは？',ch:['Yes','No','Sure','Please'],a:1,ex:'断るときは「No, thank you.」。',gp:'📌 No, thank you. = 丁寧な断り方'},
+  ],
+  // ── this / that / these / those ──
+  thisdat:[
+    {q:'___ is my pen. （近くの1つ）',tr:'これは私のペンです。',hint:'近くの1つは？',ch:['This','That','These','Those'],a:0,ex:'近くの1つは「This」。',gp:'📌 近い1つ→This / 遠い1つ→That'},
+    {q:'___ is a bird. （遠くの1つ）',tr:'あれは鳥です。',hint:'遠くの1つは？',ch:['This','That','These','Those'],a:1,ex:'遠くの1つは「That」。',gp:'📌 近い1つ→This / 遠い1つ→That'},
+    {q:'___ are my books. （近くの複数）',tr:'これらは私の本です。',hint:'近くの複数は？',ch:['This','That','These','Those'],a:2,ex:'近くの複数は「These」。',gp:'📌 近い複数→These / 遠い複数→Those'},
+    {q:'___ are apples. （遠くの複数）',tr:'あれらはりんごです。',hint:'遠くの複数は？',ch:['This','That','These','Those'],a:3,ex:'遠くの複数は「Those」。',gp:'📌 遠い複数→Those'},
+    {q:'Is ___ your bag? （遠くの1つ）',tr:'あれはあなたのかばんですか？',hint:'遠くの1つは？',ch:['this','that','these','those'],a:1,ex:'遠くの1つは「that」。',gp:'📌 遠い1つ→that'},
+    {q:'___ are dogs. （近くの複数）',tr:'これらは犬です。',hint:'近くの複数は？',ch:['That','This','Those','These'],a:3,ex:'近くの複数は「These」。',gp:'📌 近い複数→These'},
+  ],
+  // ── 一般動詞 ──
+  genv:[
+    {q:'I ___ soccer.',tr:'私はサッカーをします。',hint:'「します」は一般動詞！',ch:['am','play','is','are'],a:1,ex:'「する」は一般動詞「play」。be動詞ではない。',gp:'📌 I / You / We / They + 動詞原形'},
+    {q:'She ___ music.',tr:'彼女は音楽が好きです。',hint:'She のとき like は？',ch:['like','likes','is like','liking'],a:1,ex:'She（3単現）のとき一般動詞に「s」をつける。',gp:'📌 He/She/It + 動詞s（3単現）'},
+    {q:'We ___ TV every day.',tr:'私たちは毎日テレビを見ます。',hint:'We のあとは？',ch:['watches','watch','watching','watched'],a:1,ex:'We のとき動詞は原形「watch」。',gp:'📌 We / They + 動詞原形'},
+    {q:'He ___ to school by bike.',tr:'彼は自転車で学校へ行きます。',hint:'He のとき go は？',ch:['go','goes','going','went'],a:1,ex:'He のとき「go→goes」（3単現）。',gp:'📌 He/She/It + 動詞s / es'},
+    {q:'I ___ English every day.',tr:'私は毎日英語を勉強します。',hint:'I のとき study は？',ch:['studies','studied','study','studying'],a:2,ex:'I のとき動詞は原形「study」。',gp:'📌 I + 動詞原形（sなし）'},
+    {q:'She ___ a dog.',tr:'彼女は犬を飼っています。',hint:'She のとき have は？',ch:['have','has','haves','having'],a:1,ex:'She のとき「have→has」（不規則3単現）。',gp:'📌 He/She/It → has（haveの3単現）'},
+  ],
+  // ── 3人称単数・s ──
+  '3ps':[
+    {q:'He ___ math.',tr:'彼は数学が好きです。',hint:'He のとき like は？',ch:['like','likes','liked','liking'],a:1,ex:'He のとき「likes」（s をつける）。',gp:'📌 He/She/It + 動詞s'},
+    {q:'She ___ her room every day.',tr:'彼女は毎日部屋を掃除します。',hint:'She のとき clean は？',ch:['clean','cleans','cleaning','cleaned'],a:1,ex:'She のとき「cleans」。',gp:'📌 He/She/It + 動詞s'},
+    {q:'Tom ___ TV after dinner.',tr:'トムは夕食後テレビを見ます。',hint:'Tom（3単現）のとき watch は？',ch:['watch','watchs','watches','watching'],a:2,ex:'ch で終わる動詞は「es」をつける。「watches」。',gp:'📌 ch/sh/s/x/o で終わる → es'},
+    {q:'My father ___ early.',tr:'私の父は早起きします。',hint:'3単現 get up は？',ch:['get up','gets up','getting up','got up'],a:1,ex:'3単現は「gets up」。',gp:'📌 動詞句も3単現で s/es をつける'},
+    {q:'She ___ to school by bus.',tr:'彼女はバスで学校へ行きます。',hint:'She のとき go は？',ch:['go','gos','goes','going'],a:2,ex:'go → goes（o で終わるので es）。',gp:'📌 go/do → goes/does（es）'},
+    {q:'He ___ English well.',tr:'彼は英語を上手に話します。',hint:'He のとき speak は？',ch:['speak','speaks','speakes','speaking'],a:1,ex:'speak → speaks（sをつける）。',gp:'📌 ほとんどの動詞 → s をつける'},
+  ],
+  // ── 疑問詞 where / when ──
+  where:[
+    {q:'___ is the station?',tr:'駅はどこですか？',hint:'「どこ」は？',ch:['What','When','Where','Who'],a:2,ex:'「どこ」は「Where」。',gp:'📌 Where=どこ When=いつ'},
+    {q:'___ do you go to school?',tr:'あなたはいつ学校へ行きますか？',hint:'「いつ」は？',ch:['Where','When','What','Who'],a:1,ex:'「いつ」は「When」。',gp:'📌 When=いつ'},
+    {q:'___ is your bag? — On the desk.',tr:'かばんはどこですか？',hint:'「どこ」は？',ch:['When','What','Who','Where'],a:3,ex:'「どこ」は「Where」。',gp:'📌 Where is ～? = ～はどこにありますか？'},
+    {q:'___ is your birthday?',tr:'あなたの誕生日はいつですか？',hint:'「いつ」は？',ch:['Where','Who','When','What'],a:2,ex:'「いつ」は「When」。',gp:'📌 When is ～? = ～はいつですか？'},
+    {q:'___ are you from?',tr:'あなたはどこの出身ですか？',hint:'「どこ」は？',ch:['Who','What','When','Where'],a:3,ex:'「どこ出身」は「Where are you from?」。',gp:'📌 Where are you from? = ご出身はどちらですか？'},
+    {q:'___ do you study? — After dinner.',tr:'あなたはいつ勉強しますか？',hint:'時間を聞くときは？',ch:['Where','What','When','Who'],a:2,ex:'「いつ」は「When」。',gp:'📌 When do you ～? = いつ〜しますか？'},
+  ],
+  // ── 名詞の複数形 ──
+  plural:[
+    {q:'I have two ___.',tr:'私は犬を2匹飼っています。',hint:'dog の複数形は？',ch:['dog','dogs','doges','dogges'],a:1,ex:'dog の複数形は「dogs」（sをつける）。',gp:'📌 多くの名詞は s をつける'},
+    {q:'She has three ___.',tr:'彼女は子どもが3人います。',hint:'child の複数形は？（不規則！）',ch:['childs','childes','children','child'],a:2,ex:'child の複数形は不規則形「children」。',gp:'📌 不規則複数形：child→children man→men'},
+    {q:'I see two ___.',tr:'私はネズミを2匹見ます。',hint:'mouse の複数形は？（不規則！）',ch:['mouses','mouse','mices','mice'],a:3,ex:'mouse の複数形は「mice」（不規則形）。',gp:'📌 mouse→mice foot→feet tooth→teeth'},
+    {q:'There are five ___ on the desk.',tr:'机の上に本が5冊あります。',hint:'book の複数形は？',ch:['book','bookies','books',"book's"],a:2,ex:'book の複数形は「books」。',gp:'📌 book→books（規則変化）'},
+    {q:'I brushed my ___ this morning.',tr:'私は今朝歯を磨きました。',hint:'tooth の複数形は？（不規則！）',ch:['tooths','tooth','teeth','teethes'],a:2,ex:'tooth の複数形は「teeth」（不規則形）。',gp:'📌 tooth→teeth（不規則複数形）'},
+    {q:'Two ___ are on the sofa.',tr:'ソファーに猫が2匹います。',hint:'cat の複数形は？',ch:['cat','caties','cats','cates'],a:2,ex:'cat の複数形は「cats」。',gp:'📌 cat→cats（規則変化）'},
+  ],
+  // ── 命令文 ──
+  ord:[
+    {q:'___ quiet, please.',tr:'静かにしてください。',hint:'「〜しなさい」は動詞原形から！',ch:['Be','Are','Is','Being'],a:0,ex:'命令文はbe動詞でも原形「Be」から始める。',gp:'📌 命令文 = 動詞の原形から始める'},
+    {q:'___ your homework now.',tr:'今すぐ宿題をしなさい。',hint:'「しなさい」は？',ch:['Does','Do','Did','Doing'],a:1,ex:'命令文は動詞原形「Do」から始める。',gp:'📌 Do your ～ = ～をしなさい'},
+    {q:'___ run in the hallway.',tr:'廊下を走ってはいけません。',hint:'「〜してはいけない」は？',ch:["Don't",'Not','No','Never be'],a:0,ex:"否定の命令文は「Don't + 動詞原形」。",gp:"📌 Don't + 動詞原形 = ～してはいけない"},
+    {q:'___ up early tomorrow.',tr:'明日は早く起きなさい。',hint:'「起きなさい」は？',ch:['Getting','Gets','Get','Got'],a:2,ex:'命令文は動詞原形「Get」から始める。',gp:'📌 Get up = 起きなさい'},
+    {q:'Please ___ the window.',tr:'窓を開けてください。',hint:'please のあとは？',ch:['opens','opening','opened','open'],a:3,ex:'please のあとは動詞原形「open」。',gp:'📌 Please + 動詞原形（丁寧な命令）'},
+    {q:'___ late for school.',tr:'学校に遅刻してはいけません。',hint:'否定の命令文は？',ch:["Don't be",'Not be',"Aren't","Don't are"],a:0,ex:"否定の命令文は「Don't be ～」。",gp:"📌 Don't be ～ = ～してはいけない（be動詞）"},
+  ],
+  // ── 疑問詞 how ──
+  how:[
+    {q:'___ are you? — I\'m fine.',tr:'お元気ですか？',hint:'「どのように・元気？」は？',ch:['What','Who','How','Where'],a:2,ex:'様子を聞くときは「How」。',gp:'📌 How are you? = お元気ですか？'},
+    {q:'___ old are you?',tr:'あなたは何歳ですか？',hint:'年齢を聞くときは？',ch:['What','How','Where','When'],a:1,ex:'年齢を聞くときは「How old」。',gp:'📌 How old = 何歳 How tall = 身長は'},
+    {q:'___ many books do you have?',tr:'あなたは本を何冊持っていますか？',hint:'数を聞くときは？',ch:['How much','How many','What','How'],a:1,ex:'数えられるものの数は「How many + 複数名詞」。',gp:'📌 How many + 複数名詞 = いくつの〜'},
+    {q:'___ much is this bag?',tr:'このかばんはいくらですか？',hint:'値段を聞くときは？',ch:['How many','How much','What','How'],a:1,ex:'値段は「How much is ～?」。',gp:'📌 How much = いくら（値段・量）'},
+    {q:'___ do you come to school?',tr:'あなたはどのように学校へ来ますか？',hint:'方法を聞くときは？',ch:['What','Where','When','How'],a:3,ex:'方法を聞くときは「How」。',gp:'📌 How do you ～? = どのように〜しますか？'},
+    {q:'___ long is this river?',tr:'この川はどのくらいの長さですか？',hint:'長さを聞くときは？',ch:['What','How','Where','Who'],a:1,ex:'長さは「How long」。',gp:'📌 How long = どのくらいの長さ・時間'},
+  ],
+  // ── 中1 総合問題（森のボス用） ──
+  mix1:[
+    {q:'She ___ tennis very well.',tr:'彼女はテニスをとても上手にします。',hint:'She のとき play は？',ch:['play','plays','playing','played'],a:1,ex:'She（3単現）のとき「plays」。',gp:'📌 He/She/It + 動詞s'},
+    {q:'___ you play the guitar? — Yes, I ___.',tr:'あなたはギターを弾きますか？ はい、弾きます。',hint:'Do疑問文の返答は？',ch:['Do / do','Does / does','Are / am','Can / can'],a:0,ex:'Do疑問文の返答は「Yes, I do.」。',gp:'📌 Do you ～? → Yes, I do.'},
+    {q:'I cannot ___ Chinese.',tr:'私は中国語が話せません。',hint:'cannot のあとは？',ch:['speaks','spoke','speaking','speak'],a:3,ex:'cannot のあとは動詞原形「speak」。',gp:"📌 can't + 動詞原形"},
+    {q:'___ old is your father?',tr:'あなたのお父さんは何歳ですか？',hint:'年齢を聞く疑問詞は？',ch:['What','How','Where','Who'],a:1,ex:'年齢は「How old」。',gp:'📌 How old = 何歳'},
+    {q:'___ your homework, please.',tr:'宿題をしなさい。',hint:'命令文は？',ch:['Does','Do','Did','Doing'],a:1,ex:'命令文は動詞原形「Do」から始める。',gp:'📌 命令文 = 動詞の原形から始める'},
+    {q:'There ___ two cats on the sofa.',tr:'ソファーの上に猫が2匹います。',hint:'There ___ + 複数名詞は？',ch:['is','am','are','be'],a:2,ex:'複数のものがある時は「There are」。',gp:'📌 There is + 単数 / There are + 複数'},
+  ],
+  // ── be動詞 ──
+  be:[
+    {q:'___ a student.',tr:'私は生徒です。',hint:'I のあとは？',ch:['I am','I is','I are','Me am'],a:0,ex:'「I」のあとは必ず「am」。',gp:'📌 I am / You are / He・She・It is'},
+    {q:'She ___ happy.',tr:'彼女は幸せです。',hint:'She は3人称単数！',ch:['am','is','are','be'],a:1,ex:'She は3人称単数なので「is」。',gp:'📌 He/She/It → is'},
+    {q:'They ___ my friends.',tr:'彼らは私の友達です。',hint:'They は複数！',ch:['am','is','are','be'],a:2,ex:'They は複数なので「are」。',gp:'📌 We/You/They → are'},
+    {q:'You ___ very kind.',tr:'あなたはとても親切です。',hint:'You のあとは？',ch:['am','is','are','be'],a:2,ex:'「You」のあとは「are」。',gp:'📌 You → are'},
+    {q:'It ___ a cat.',tr:'それは猫です。',hint:'It は3人称単数！',ch:['am','is','are','be'],a:1,ex:'It は3人称単数なので「is」。',gp:'📌 It → is'},
+    {q:'We ___ in Japan.',tr:'私たちは日本にいます。',hint:'We は複数！',ch:['am','is','are','be'],a:2,ex:'We は複数なので「are」。',gp:'📌 We → are'},
+  ],
+  pro:[
+    {q:'___ am Ken.',tr:'私はケンです。',hint:'「私は」は？',ch:['He','She','I','We'],a:2,ex:'「私は」は「I」。',gp:'📌 I=私 You=あなた He=彼 She=彼女'},
+    {q:'___ is my mother.',tr:'彼女は私のお母さんです。',hint:'「彼女は」は？',ch:['He','She','It','They'],a:1,ex:'「彼女は」は「She」。',gp:'📌 She=彼女は He=彼は'},
+    {q:'___ are students.',tr:'私たちは生徒です。',hint:'「私たちは」は？',ch:['I','You','He','We'],a:3,ex:'「私たちは」は「We」。',gp:'📌 We=私たち They=彼ら'},
+    {q:'___ is a dog.',tr:'それは犬です。',hint:'「それは」は？',ch:['He','She','It','They'],a:2,ex:'動物や物は「It」。',gp:'📌 It=それ'},
+    {q:'___ are from America.',tr:'彼らはアメリカ出身です。',hint:'「彼らは」は？',ch:['We','You','They','He'],a:2,ex:'「彼らは」は「They」。',gp:'📌 They=彼ら・彼女ら'},
+    {q:'___ like soccer.',tr:'あなたはサッカーが好きです。',hint:'「あなたは」は？',ch:['I','He','You','We'],a:2,ex:'「あなたは」は「You」。',gp:'📌 You=あなた'},
+  ],
+  col:[
+    {q:'The sky is ___.',tr:'空は何色ですか？',hint:'空の色は？',ch:['red','blue','green','yellow'],a:1,ex:'空は「blue（青）」。',gp:'📌 blue=青 red=赤 green=緑 yellow=黄'},
+    {q:'I have ___ apples.（3つ）',tr:'りんごを3つ持っています。',hint:'3を英語で？',ch:['one','two','three','four'],a:2,ex:'3は「three」。',gp:'📌 one=1 two=2 three=3 four=4'},
+    {q:'The apple is ___.',tr:'りんごは何色ですか？',hint:'りんごの色は？',ch:['blue','red','white','black'],a:1,ex:'りんごは「red（赤）」。',gp:'📌 red=赤 blue=青'},
+    {q:'Grass is ___.',tr:'草は何色ですか？',hint:'草の色は？',ch:['red','blue','green','yellow'],a:2,ex:'草は「green（緑）」。',gp:'📌 green=緑'},
+    {q:'I have ___ sisters.（2人）',tr:'姉が2人います。',hint:'2を英語で？',ch:['one','two','three','five'],a:1,ex:'2は「two」。',gp:'📌 two=2'},
+    {q:'The sun is ___.',tr:'太陽は何色ですか？',hint:'太陽の色は？',ch:['blue','black','yellow','white'],a:2,ex:'太陽は「yellow（黄色）」。',gp:'📌 yellow=黄色'},
+  ],
+  neg:[
+    {q:'I ___ play tennis.',tr:'私はテニスをしません。',hint:'一般動詞の否定は？',ch:['not','am not',"don't","doesn't"],a:2,ex:"I の一般動詞否定は「don't」。",gp:"📌 I/You/We/They + don't + 動詞原形"},
+    {q:'She ___ like cats.',tr:'彼女は猫が好きではありません。',hint:'She の否定は？',ch:["don't","doesn't",'not',"isn't"],a:1,ex:"She の否定は「doesn't」。",gp:"📌 He/She/It + doesn't + 動詞原形"},
+    {q:'He ___ a teacher.',tr:'彼は先生ではありません。',hint:'be動詞の否定は？',ch:["don't","doesn't","isn't","aren't"],a:2,ex:"He is の否定は「isn't」。",gp:"📌 is not = isn't"},
+    {q:'They ___ playing soccer.',tr:'彼らはサッカーをしていません。',hint:'They are の否定は？',ch:["isn't","aren't","don't","doesn't"],a:1,ex:"They are の否定は「aren't」。",gp:"📌 are not = aren't"},
+    {q:'I ___ hungry.',tr:'私はお腹が空いていません。',hint:'I am の否定は？',ch:['am not',"isn't","aren't","don't"],a:0,ex:'I am の否定は「am not」。',gp:'📌 am not（短縮形はない）'},
+    {q:'We ___ go on Sundays.',tr:'私たちは日曜に学校へ行きません。',hint:'We の否定は？',ch:["doesn't","isn't","don't",'not'],a:2,ex:"We の一般動詞否定は「don't」。",gp:"📌 We + don't + 動詞原形"},
+  ],
+  can:[
+    {q:'I ___ swim fast.',tr:'私は速く泳げます。',hint:'「できる」は？',ch:['am','can','may','should'],a:1,ex:'「～できる」は「can」。',gp:'📌 can + 動詞原形 = ～できる'},
+    {q:'She can ___ the piano.',tr:'彼女はピアノを弾けます。',hint:'can のあとは？',ch:['plays','playing','played','play'],a:3,ex:'can のあとは動詞の原形。',gp:'📌 can + 動詞原形（原形！）'},
+    {q:'___ you speak Japanese?',tr:'あなたは日本語が話せますか？',hint:'「できますか？」は？',ch:['Do','Are','Can','Have'],a:2,ex:'「できますか？」は「Can」。',gp:'📌 Can + 主語 + 動詞原形?'},
+    {q:'He ___ not run fast.',tr:'彼は速く走れません。',hint:'can の否定は？',ch:['do','does','can','is'],a:2,ex:"can の否定は「cannot / can't」。",gp:"📌 cannot / can't + 動詞原形"},
+    {q:'Can I ___ the window?',tr:'窓を開けてもいいですか？',hint:'can のあとは原形！',ch:['opening','opens','opened','open'],a:3,ex:'Can のあとは動詞の原形「open」。',gp:'📌 Can I ～? = ～してもいいですか？'},
+    {q:'They ___ speak French.',tr:'彼らはフランス語が話せます。',hint:'「できる」は？',ch:['are','do','can','have'],a:2,ex:'「話せる」は「can speak」。',gp:'📌 can + 動詞原形'},
+  ],
+  adv:[
+    {q:'She sings ___.',tr:'彼女は上手に歌います。',hint:'「上手に」は？',ch:['good','well','goodly','better'],a:1,ex:'「上手に」は副詞「well」。',gp:'📌 good（形容詞）→ well（副詞）'},
+    {q:'He runs ___.',tr:'彼は速く走ります。',hint:'「速く」は？',ch:['fast','fastly','quick','quickly'],a:0,ex:'「速く」は「fast」。',gp:'📌 fast=速く（形容詞・副詞どちらも fast）'},
+    {q:'I ___ wake up early.',tr:'私はいつも早起きします。',hint:'「いつも」は？',ch:['never','sometimes','always','often'],a:2,ex:'「いつも」は「always」。',gp:'📌 always=いつも often=よく sometimes=ときどき'},
+    {q:'She is ___ late.',tr:'彼女はめったに遅刻しません。',hint:'「めったに～しない」は？',ch:['always','often','sometimes','never'],a:3,ex:'「めったに～しない」は「never」。',gp:'📌 never=決して～しない'},
+    {q:'He ___ plays soccer.',tr:'彼はよくサッカーをします。',hint:'「よく」は？',ch:['always','never','often','sometimes'],a:2,ex:'「よく」は「often」。',gp:'📌 often=よく、しばしば'},
+    {q:'Please speak more ___.',tr:'もっとゆっくり話してください。',hint:'「ゆっくり」は？',ch:['slow','slowly','quick','quickly'],a:1,ex:'動詞を修飾する副詞「slowly」。',gp:'📌 slowly=ゆっくりと'},
+  ],
+  // ── be動詞の過去形（was / were） ──
+  pastbe:[
+    {q:'I ___ tired yesterday.',tr:'私は昨日疲れていました。',hint:'I のbe動詞過去形は？',ch:['am','is','was','were'],a:2,ex:'I のbe動詞過去形は「was」。',gp:'📌 I / He / She / It → was'},
+    {q:'They ___ happy last night.',tr:'彼らは昨夜幸せでした。',hint:'They のbe動詞過去形は？',ch:['was','is','am','were'],a:3,ex:'They のbe動詞過去形は「were」。',gp:'📌 We / You / They → were'},
+    {q:'She ___ a student last year.',tr:'彼女は去年生徒でした。',hint:'She のbe動詞過去形は？',ch:['is','are','were','was'],a:3,ex:'She のbe動詞過去形は「was」。',gp:'📌 He / She / It → was'},
+    {q:'___ you at home yesterday?',tr:'あなたは昨日家にいましたか？',hint:'be動詞の過去疑問文は？',ch:['Was','Were','Did','Do'],a:1,ex:'You のbe動詞過去疑問文は「Were」。',gp:'📌 Were you ～? → Yes, I was. / No, I wasn\'t.'},
+    {q:'He ___ not at school yesterday.',tr:'彼は昨日学校にいませんでした。',hint:'was の否定は？',ch:['wasn\'t','weren\'t','didn\'t','don\'t'],a:0,ex:'was の否定は「wasn\'t（was not）」。',gp:'📌 was not = wasn\'t / were not = weren\'t'},
+    {q:'We ___ in Kyoto last summer.',tr:'私たちは去年の夏京都にいました。',hint:'We のbe動詞過去形は？',ch:['was','is','am','were'],a:3,ex:'We のbe動詞過去形は「were」。',gp:'📌 We → were'},
+  ],
+  past:[
+    {q:'I ___ to school yesterday.',tr:'私は昨日学校へ行きました。',hint:'go の過去形は？',ch:['go','goes','went','goed'],a:2,ex:'go の過去形は不規則形「went」。',gp:'📌 go → went（不規則動詞）'},
+    {q:'She ___ a book last night.',tr:'彼女は昨夜本を読みました。',hint:'read の過去形は？（発音はレッド）',ch:['read','reads','readed','red'],a:0,ex:'read の過去形は同じ綴り「read」。',gp:'📌 read → read（スペル同じ、読み方変わる）'},
+    {q:'He ___ soccer yesterday.',tr:'彼は昨日サッカーをしました。',hint:'play の過去形は？',ch:['play','plays','playing','played'],a:3,ex:'play の過去形は「played」。',gp:'📌 規則動詞：動詞 + ed'},
+    {q:'I ___ to music this morning.',tr:'私は今朝音楽を聴きました。',hint:'listen の過去形は？',ch:['listen','listens','listened','listening'],a:2,ex:'listen の過去形は「listened」。',gp:'📌 listen → listened（規則変化）'},
+    {q:'She ___ dinner last night.',tr:'彼女は昨夜夕食を作りました。',hint:'make の過去形は？',ch:['make','makes','maked','made'],a:3,ex:'make の過去形は「made」。',gp:'📌 make → made（不規則動詞）'},
+    {q:'We ___ a good time.',tr:'私たちは楽しい時間を過ごしました。',hint:'have の過去形は？',ch:['have','has','had','having'],a:2,ex:'have の過去形は「had」。',gp:'📌 have → had（不規則動詞）'},
+  ],
+  prog:[
+    {q:'She ___ TV now.',tr:'彼女は今テレビを見ています。',hint:'進行形の形は？',ch:['watches','watched','is watching','are watching'],a:2,ex:'She の現在進行形は「is watching」。',gp:'📌 be動詞 + 動詞ing = 進行形'},
+    {q:'They ___ soccer.',tr:'彼らはサッカーをしています。',hint:'They の進行形は？',ch:['is playing','are playing','were playing','plays'],a:1,ex:'They の現在進行形は「are playing」。',gp:'📌 are + 動詞ing（They のとき）'},
+    {q:'I am ___ now.',tr:'私は今走っています。',hint:'run の ing 形は？',ch:['runing','running','runeing','ran'],a:1,ex:'run の ing 形は「running」（n を重ねる）。',gp:'📌 短母音+子音 → 子音を重ねて ing'},
+    {q:'She was ___ when I called.',tr:'電話したとき彼女は料理していました。',hint:'過去進行形は？',ch:['cook','cooks','cooking','cooked'],a:2,ex:'過去進行形は「was/were + ing」。',gp:'📌 was/were + 動詞ing = 過去進行形'},
+    {q:'He ___ a book now.',tr:'彼は今本を読んでいます。',hint:'He の進行形は？',ch:['read','reads','is reading','are reading'],a:2,ex:'He の現在進行形は「is reading」。',gp:'📌 is + 動詞ing（He のとき）'},
+    {q:'We ___ dinner at 7.',tr:'私たちは7時に夕食を食べていました。',hint:'We の過去進行形は？',ch:['are eating','were eating','was eating','ate'],a:1,ex:'We の過去進行形は「were eating」。',gp:'📌 were + 動詞ing（複数）'},
+  ],
+  comp:[
+    {q:'This book is ___ than that.',tr:'この本はあの本より面白い。',hint:'interesting の比較級は？',ch:['more interesting','interestinger','most interesting','interestingly'],a:0,ex:'長い形容詞の比較級は「more + 形容詞」。',gp:'📌 長い形容詞 → more + 形容詞 + than'},
+    {q:'He is ___ than his brother.',tr:'彼は兄より背が高い。',hint:'tall の比較級は？',ch:['tall','tallest','more tall','taller'],a:3,ex:'tall の比較級は「taller」。',gp:'📌 短い形容詞 + er + than'},
+    {q:'This is ___ than that.',tr:'これはあれより良い。',hint:'good の比較級は？（不規則！）',ch:['gooder','more good','better','best'],a:2,ex:'good の比較級は「better」。',gp:'📌 good → better → best（不規則）'},
+    {q:'Math is ___ than English.',tr:'英語より数学のほうが難しい。',hint:'difficult の比較級は？',ch:['difficulter','most difficult','more difficult','difficultly'],a:2,ex:'長い形容詞は「more + 形容詞」。',gp:'📌 more + 長い形容詞 + than'},
+    {q:'He runs ___ than me.',tr:'彼は私より速く走ります。',hint:'fast の比較級は？',ch:['more fast','fastest','faster','fastly'],a:2,ex:'fast の比較級は「faster」。',gp:'📌 fast → faster'},
+    {q:'She is ___ than me.',tr:'彼女は私より若い。',hint:'young の比較級は？',ch:['more young','younger','young','youngest'],a:1,ex:'young の比較級は「younger」。',gp:'📌 young → younger'},
+  ],
+  inf:[
+    {q:'I want ___ play soccer.',tr:'私はサッカーをしたいです。',hint:'want の後は？',ch:['play','plays','to play','playing'],a:2,ex:'want の後は「to + 動詞原形」。',gp:'📌 want to + 動詞原形 = ～したい'},
+    {q:'He decided ___ study abroad.',tr:'彼は留学することを決めました。',hint:'decide の後は？',ch:['studying','studied','to study','study'],a:2,ex:'decide の後は「to + 動詞原形」。',gp:'📌 decide to + 動詞原形'},
+    {q:'It is easy ___ this problem.',tr:'この問題を解くのは簡単です。',hint:'It is ... to の構文！',ch:['solve','solving','to solve','solved'],a:2,ex:'「It is ... to + 動詞原形」の形。',gp:'📌 It is + 形容詞 + to + 動詞原形'},
+    {q:'I have homework ___.',tr:'やるべき宿題があります。',hint:'「やるべき」は？',ch:['do','doing','to do','done'],a:2,ex:'名詞を修飾する不定詞「to do」。',gp:'📌 名詞 + to + 動詞原形 = ～するための'},
+    {q:'She went to the store ___ milk.',tr:'彼女は牛乳を買いに店へ行きました。',hint:'「買いに」は？',ch:['buy','buying','bought','to buy'],a:3,ex:'目的を表す不定詞「to buy」。',gp:'📌 to + 動詞原形 = ～するために（目的）'},
+    {q:'She likes ___ books.',tr:'彼女は本を読むことが好きです。',hint:'like の後は？',ch:['read','reads','to read','reading'],a:2,ex:'like の後は「to read」または「reading」。',gp:'📌 like + 不定詞/動名詞 どちらも可'},
+  ],
+  pass:[
+    {q:'English ___ in many countries.',tr:'英語は多くの国で話されています。',hint:'受動態の形は？',ch:['speaks','is speaking','is spoken','spoken'],a:2,ex:'受動態は「be動詞 + 過去分詞」。',gp:'📌 is/are + 過去分詞 = ～される'},
+    {q:'This letter ___ by Tom.',tr:'この手紙はトムによって書かれました。',hint:'過去の受動態は？',ch:['writes','is written','was written','written'],a:2,ex:'過去の受動態は「was/were + 過去分詞」。',gp:'📌 was/were + 過去分詞 = ～された'},
+    {q:'The cake ___ by my mother.',tr:'そのケーキは母によって作られました。',hint:'過去の受動態は？',ch:['made','is made','makes','was made'],a:3,ex:'過去の受動態「was made」。',gp:'📌 was + 過去分詞 + by ～'},
+    {q:'These cars ___ in Japan.',tr:'これらの車は日本で作られています。',hint:'These（複数）の受動態は？',ch:['is made','was made','are made','make'],a:2,ex:'複数の受動態は「are + 過去分詞」。',gp:'📌 are + 過去分詞（複数主語）'},
+    {q:'The window ___ by the ball.',tr:'その窓はボールで割られました。',hint:'過去の受動態は？',ch:['breaks','broke','is broken','was broken'],a:3,ex:'過去の受動態「was broken」。',gp:'📌 was + broken'},
+    {q:'Mt. Fuji ___ by many tourists.',tr:'富士山は観光客に訪れられます。',hint:'現在の受動態は？',ch:['visited','visits','is visited','are visited'],a:2,ex:'「is visited」（現在受動態・単数）。',gp:'📌 is + 過去分詞（現在受動態・単数）'},
+  ],
+  rel:[
+    {q:'This is the book ___ I bought.',tr:'これは私が買った本です。',hint:'物を指す関係代名詞は？',ch:['who','whom','which','whose'],a:2,ex:'物を指す関係代名詞は「which」。',gp:'📌 物・事 → which/that'},
+    {q:'The girl ___ is singing is my sister.',tr:'歌っている女の子は私の妹です。',hint:'人を指す主格は？',ch:['which','whose','whom','who'],a:3,ex:'人を指す主格の関係代名詞は「who」。',gp:'📌 人 → who（主格）'},
+    {q:'The man ___ I met is a doctor.',tr:'私が会った男性は医者です。',hint:'目的格は？',ch:['who','which','whose','whom'],a:3,ex:'目的格の関係代名詞は「whom」。',gp:'📌 人の目的格 → whom'},
+    {q:'She has a friend ___ speaks French.',tr:'彼女にはフランス語を話す友達がいます。',hint:'人を指す主格は？',ch:['which','whose','who','whom'],a:2,ex:'人を指す主格は「who」。',gp:'📌 人 + who + 動詞'},
+    {q:'I know the reason ___ she left.',tr:'彼女が去った理由を知っています。',hint:'理由を指す関係副詞は？',ch:['which','who','why','when'],a:2,ex:'reason のあとの関係副詞は「why」。',gp:'📌 the reason why ～'},
+    {q:'He is a person ___ everyone likes.',tr:'彼はみんなに好かれている人です。',hint:'目的格の関係代名詞は？',ch:['who','whose','which','whom'],a:3,ex:'人の目的格は「whom」。',gp:'📌 人の目的格 → whom / who / that'},
+  ],
+  subj:[
+    {q:'If I ___ you, I would apologize.',tr:'もし私があなただったら、謝るのに。',hint:'仮定法過去の be は？',ch:['am','are','was','were'],a:3,ex:'仮定法では I に対しても be は「were」。',gp:'📌 If I were you, I would ～'},
+    {q:'I wish I ___ fly.',tr:'飛べたらいいのに。',hint:'wish + 仮定法過去！',ch:['can','could','will','would'],a:1,ex:'wish の後は仮定法（could）。',gp:'📌 I wish + 過去形（現在の事実に反する願望）'},
+    {q:'If she had studied, she ___ have passed.',tr:'もし勉強していたら、合格したのに。',hint:'仮定法過去完了！',ch:['will','would','could have','would have'],a:3,ex:'仮定法過去完了の帰結は「would have + 過去分詞」。',gp:'📌 If + 過去完了, would have + 過去分詞'},
+    {q:'Without your help, I ___ have failed.',tr:'あなたの助けがなければ失敗していたでしょう。',hint:'without を使った仮定法は？',ch:['will','would','should','could'],a:1,ex:'without ～ = 仮定法の条件節の代わり。',gp:'📌 Without ～, would have ～'},
+    {q:'It is essential that he ___ on time.',tr:'彼が時間通りに来ることが必要です。',hint:'that節の動詞は原形！',ch:['comes','came','come','coming'],a:2,ex:'essential that の後は動詞の原形（仮定法現在）。',gp:'📌 It is essential that + 主語 + 動詞原形'},
+    {q:'I wish I ___ more time yesterday.',tr:'昨日もっと時間があったらよかった。',hint:'過去の事実に反する wish は？',ch:['have','had','had had','has had'],a:2,ex:'過去の事実に反する wish は「had had」（過去完了）。',gp:'📌 I wish + had + 過去分詞'},
+  ],
+  part:[
+    {q:'___ tired, she went to bed early.',tr:'疲れていたので早く寝ました。',hint:'分詞構文の理由を表す形は？',ch:['Tire','Tiring','Tired','Being tired of'],a:2,ex:'過去分詞から始まる分詞構文（理由）。',gp:'📌 分詞構文：主節と同じ主語・接続詞を省略'},
+    {q:'___ along the river, I found a cafe.',tr:'川沿いを歩いていると、カフェを見つけました。',hint:'「歩きながら」は分詞構文！',ch:['Walked','Walk','Walking','Having walked'],a:2,ex:'能動の現在分詞「Walking」（同時進行）。',gp:'📌 動詞ing から始まる分詞構文'},
+    {q:'___ the truth, she was shocked.',tr:'真実を知って、彼女はショックを受けました。',hint:'「知ったので」は？',ch:['Knowing','Known','Know','Being known'],a:0,ex:'「Knowing the truth」（能動・理由）。',gp:'📌 Knowing ～ = ～を知って'},
+    {q:'___ from the top, the view is great.',tr:'頂上から見ると、景色は素晴らしい。',hint:'受動の分詞構文は？',ch:['See','Seeing','Seen','Being see'],a:2,ex:'受動の分詞構文「Seen from ～」。',gp:'📌 過去分詞から始まる分詞構文 = 受動の意味'},
+    {q:'___ finished homework, he went out.',tr:'宿題を終えてから外出しました。',hint:'「終えてから」は完了の分詞構文！',ch:['Finishing','Finish','Finished','Having finished'],a:3,ex:'完了の分詞構文「Having finished」。',gp:'📌 Having + 過去分詞 = ～してから'},
+    {q:'___ carefully, she assembled it.',tr:'注意深く読んで、彼女はそれを組み立てた。',hint:'「読んで（同時）」は？',ch:['Read','Reading','Having read','Reads'],a:1,ex:'能動の分詞構文「Reading」（同時進行）。',gp:'📌 Reading ～ = ～を読みながら'},
+  ],
+  conf:[
+    {q:'If I ___ you, I would tell the truth.',tr:'もし私があなたなら、本当のことを言うでしょう。',hint:'仮定法過去！',ch:['am','are','was','were'],a:3,ex:'仮定法では be は「were」。',gp:'📌 If I were you, I would ～'},
+    {q:'The report ___ be submitted by noon.',tr:'レポートは正午までに提出されなければなりません。',hint:'義務・必要を表す助動詞は？',ch:['can','may','must','shall'],a:2,ex:'「must」= ～しなければならない（義務）。',gp:'📌 must = ～しなければならない'},
+    {q:'She suggested ___ a walk.',tr:'彼女は散歩することを提案した。',hint:'suggest の後は動名詞！',ch:['to take','take','taking','taken'],a:2,ex:'suggest の後は動名詞「taking」。',gp:'📌 suggest + 動名詞'},
+    {q:'The letter ___ by Tom yesterday.',tr:'その手紙は昨日トムに書かれました。',hint:'過去受動態は？',ch:['wrote','is written','was written','has written'],a:2,ex:'過去受動態「was written」。',gp:'📌 was/were + 過去分詞'},
+    {q:'___ in Japan, this product is great.',tr:'日本で作られているので、この製品は高品質です。',hint:'受動の分詞構文は？',ch:['Making','Make','Made','Being make'],a:2,ex:'「Made in Japan」= 受動の分詞構文（理由）。',gp:'📌 過去分詞から始まる分詞構文 = 受動'},
+    {q:'She has been ___ for the job.',tr:'彼女はその仕事に応募し続けています。',hint:'現在完了進行形は？',ch:['apply','applied','applies','applying'],a:3,ex:'「has been applying」（現在完了進行形）。',gp:'📌 have/has been + 動詞ing'},
+  ],
+  // ──────────────────────────────────────────
+  // ── NH2 Unit 1: will / be going to ──
+  nh2_will:[
+    {q:'I ___ visit Kyoto next week.',tr:'私は来週京都を訪れる予定です。',hint:'予定を表すbe going toは？',ch:['am going to','was going to','go to','will going to'],a:0,ex:'「〜するつもり・予定」はbe going to + 動詞原形。',gp:'📌 be going to + 動詞原形 = 〜するつもり（予定）'},
+    {q:'She ___ be a doctor in the future.',tr:'彼女は将来医者になるでしょう。',hint:'未来の推量は？',ch:['is','was','will','going'],a:2,ex:'未来の推量や意志は「will + 動詞原形」。',gp:'📌 will + 動詞原形 = 〜するでしょう・〜します'},
+    {q:'___ you going to study tonight?',tr:'今夜勉強する予定ですか？',hint:'be going to の疑問文は？',ch:['Do','Will','Are','Have'],a:2,ex:'be going to の疑問文は be動詞を前に出す。',gp:'📌 Are you going to ～? = 〜するつもりですか？'},
+    {q:'I\'m not ___ to go shopping.',tr:'私は買い物に行く予定はありません。',hint:'be going to の否定は？',ch:['going','will','going to','go'],a:0,ex:'be going to の否定は「am/is/are not going to」。',gp:'📌 be not going to + 動詞原形 = 〜するつもりはない'},
+    {q:'Will she ___ to the party?',tr:'彼女はパーティーに来るでしょうか？',hint:'will の疑問文のあとは？',ch:['comes','came','coming','come'],a:3,ex:'will の疑問文「Will + 主語 + 動詞原形?」',gp:'📌 Will + 主語 + 動詞原形? → Yes, she will. / No, she won\'t.'},
+    {q:'It ___ rain tomorrow.',tr:'明日は雨が降るでしょう。',hint:'天気予報の推量は？',ch:['is going','will','is','going to'],a:1,ex:'「〜でしょう（予測）」は will。',gp:'📌 will = 〜でしょう（予測・推量）'},
+  ],
+  // ── NH2 Unit 1: SVOO / SVOC ──
+  nh2_svoo:[
+    {q:'She gave ___ a present.',tr:'彼女は私にプレゼントをくれました。',hint:'give + 人 + 物（SVOO）の語順は？',ch:['me a book','a book me','me to a book','a book to me'],a:0,ex:'SVOO（第4文型）は「動詞 + 人 + 物」の語順。',gp:'📌 give + 人 + 物 = 人に物をあげる（SVOO）'},
+    {q:'He showed ___ his photos.',tr:'彼は私に写真を見せてくれました。',hint:'show + 人 + 物は？',ch:['me','to me','I','my'],a:0,ex:'show + 人（目的格）+ 物の語順。',gp:'📌 show + 人 + 物 = 人に物を見せる（SVOO）'},
+    {q:'They call ___ Ken.',tr:'彼らは彼をケンと呼びます。',hint:'call + O + C（SVOC）の補語は？',ch:['him','his','he','himself'],a:0,ex:'SVOC（第5文型）は「動詞 + O + C」。call + 人（目的格）+ 名前。',gp:'📌 call + O + C（名詞） = OをCと呼ぶ（SVOC）'},
+    {q:'She made ___ happy.',tr:'彼女は私を幸せにしてくれました。',hint:'make + O + C は？',ch:['me','I','my','mine'],a:0,ex:'SVOC の make + O（目的格）+ C（形容詞）。',gp:'📌 make + O + 形容詞 = O を〜にする（SVOC）'},
+    {q:'Please teach ___ English.',tr:'私に英語を教えてください。',hint:'teach + 人 + 物は？',ch:['me','I','my','mine'],a:0,ex:'teach + 人（目的格）+ 物の語順。',gp:'📌 teach + 人 + 物 = 人に物を教える（SVOO）'},
+    {q:'We named ___ Hana.',tr:'私たちは彼女をハナと名付けました。',hint:'name + O + C（名詞）は？',ch:['her','she','hers','herself'],a:0,ex:'SVOC の name + O（目的格）+ C（名前）。',gp:'📌 name + O + C（名詞） = O を C と名付ける（SVOC）'},
+  ],
+  // ── NH2 Unit 2: 接続詞 when / because ──
+  nh2_when:[
+    {q:'___ I was young, I lived in Tokyo.',tr:'私が若い頃、東京に住んでいました。',hint:'「〜のとき」は？',ch:['If','Because','When','That'],a:2,ex:'「〜のとき」は接続詞「When」。',gp:'📌 When + 主語 + 動詞, 主語 + 動詞. = 〜のとき'},
+    {q:'I like summer ___ it\'s sunny.',tr:'晴れているので私は夏が好きです。',hint:'「なぜなら」は？',ch:['when','if','that','because'],a:3,ex:'理由を表す接続詞は「because」。',gp:'📌 because + 主語 + 動詞 = なぜなら〜だから'},
+    {q:'___ did you do when it rained?',tr:'雨が降ったとき何をしましたか？',hint:'when節の時制は？',ch:['What','When','Because','If'],a:0,ex:'when節の中は過去形を使う。',gp:'📌 What did you do when ～? = 〜のとき何をしましたか？'},
+    {q:'She was happy ___ she won.',tr:'彼女は勝ったので嬉しかった。',hint:'「なぜなら〜だから」は？',ch:['when','if','that','because'],a:3,ex:'理由を表すのは「because」。',gp:'📌 because = なぜなら〜だから（理由）'},
+    {q:'Call me ___ you arrive.',tr:'着いたら電話してください。',hint:'「〜したら（そのとき）」は？',ch:['if','because','when','that'],a:2,ex:'「〜したとき」は「when」。',gp:'📌 when + 主語 + 動詞 = 〜のとき'},
+    {q:'I was tired ___ I studied hard.',tr:'一生懸命勉強したので疲れました。',hint:'理由の接続詞は？',ch:['when','if','that','because'],a:3,ex:'理由を表す「because」。',gp:'📌 because = なぜなら〜（理由を説明）'},
+  ],
+  // ── NH2 Unit 2: 接続詞 if ──
+  nh2_if:[
+    {q:'___ it rains, I will stay home.',tr:'雨が降れば、家にいます。',hint:'「もし〜なら」は？',ch:['When','Because','If','That'],a:2,ex:'条件を表す接続詞は「If」。',gp:'📌 If + 現在形, 主語 + will + 動詞原形. = もし〜なら'},
+    {q:'If you are tired, you ___ rest.',tr:'疲れているなら休んだ方がいいです。',hint:'if節の帰結節は？',ch:['should','are','were','will resting'],a:0,ex:'if節の帰結節には「should」や「will」など。',gp:'📌 If + 現在形, should/will + 動詞原形'},
+    {q:'___ you study hard, you will pass.',tr:'一生懸命勉強すれば合格できます。',hint:'条件の接続詞は？',ch:['Because','When','That','If'],a:3,ex:'「もし〜なら」は「If」。',gp:'📌 If + 主語 + 動詞（現在形）, 主語 + will ～'},
+    {q:'If it ___ sunny, we\'ll have a picnic.',tr:'晴れれば、ピクニックをします。',hint:'if節の中の動詞は？',ch:['will be','is','was','be'],a:1,ex:'if節の中は現在形を使う（will は使わない）。',gp:'📌 If 節の中 → 現在形（will を使わない！）'},
+    {q:'I\'ll call you ___ I arrive.',tr:'着いたら電話します。',hint:'「もし〜なら / 〜したら」は？',ch:['because','that','when','if'],a:2,ex:'「〜したら」は文脈によりwhenもifも使える。',gp:'📌 when / if で「〜したら」を表せる'},
+    {q:'___ you need help, ask me.',tr:'助けが必要なら、私に聞いてください。',hint:'条件の接続詞は？',ch:['When','Because','If','That'],a:2,ex:'「もし〜なら」は「If」。',gp:'📌 If + 主語 + 動詞 = もし〜なら（条件）'},
+  ],
+  // ── NH2 Unit 2: 接続詞 that ──
+  nh2_that:[
+    {q:'I think ___ she is kind.',tr:'私は彼女は親切だと思います。',hint:'「〜と思う」の後ろは？',ch:['what','if','that','when'],a:2,ex:'think などの動詞の目的語として「that節」を使う。',gp:'📌 I think that + 主語 + 動詞. = 〜と思う'},
+    {q:'She knows ___ I like music.',tr:'彼女は私が音楽が好きだということを知っています。',hint:'「〜ということ」は？',ch:['what','if','when','that'],a:3,ex:'know の目的語として「that節」を使う。',gp:'📌 know that ～ = 〜ということを知っている'},
+    {q:'I hope ___ you will come.',tr:'私はあなたが来てくれることを願っています。',hint:'hope のあとの節は？',ch:['what','if','when','that'],a:3,ex:'hope の目的語として「that節」を使う。',gp:'📌 hope that ～ = 〜することを願っている'},
+    {q:'Do you think ___ it will rain?',tr:'雨が降ると思いますか？',hint:'think のあとの節は？',ch:['what','if','when','that'],a:3,ex:'think の目的語として「that節」。',gp:'📌 Do you think that ～? = 〜と思いますか？'},
+    {q:'She said ___ she was happy.',tr:'彼女は幸せだと言いました。',hint:'say のあとの節は？',ch:['what','if','when','that'],a:3,ex:'say の目的語として「that節」。',gp:'📌 say that ～ = 〜と言う'},
+    {q:'I\'m sure ___ you can do it.',tr:'あなたはきっとできると確信しています。',hint:'sure のあとの節は？',ch:['what','if','when','that'],a:3,ex:'「I\'m sure that ～」= 〜と確信している。',gp:'📌 I\'m sure that ～ = 〜と確信している'},
+  ],
+  // ── NH2 Unit 3: 不定詞（名詞的用法） ──
+  nh2_inf_n:[
+    {q:'I want ___ be a teacher.',tr:'私は先生になりたいです。',hint:'want のあとは？',ch:['to','for','of','at'],a:0,ex:'「want to + 動詞原形」で「〜したい」（名詞的用法）。',gp:'📌 want to ～ = 〜したい（不定詞・名詞的用法）'},
+    {q:'___ English is fun.',tr:'英語を学ぶことは楽しいです。',hint:'「学ぶこと」は？',ch:['Learn','Learns','To learn','Learning'],a:2,ex:'不定詞の名詞的用法（主語として）「To learn」。',gp:'📌 To + 動詞原形 〜 is ... = 〜することは...'},
+    {q:'My dream is ___ visit France.',tr:'私の夢はフランスを訪れることです。',hint:'be動詞のあとに不定詞が来ると？',ch:['visit','visited','to visit','visiting'],a:2,ex:'「be動詞 + to + 動詞原形」で「〜すること」（補語）。',gp:'📌 My dream is to ～. = 私の夢は〜することです。'},
+    {q:'She decided ___ study abroad.',tr:'彼女は留学することを決めました。',hint:'decide のあとは？',ch:['study','studies','to study','studying'],a:2,ex:'decide の目的語として不定詞「to study」。',gp:'📌 decide to ～ = 〜することを決める'},
+    {q:'He hopes ___ become a doctor.',tr:'彼は医者になりたいと思っています。',hint:'hope のあとは？',ch:['become','becomes','becoming','to become'],a:3,ex:'hope の目的語として不定詞「to become」。',gp:'📌 hope to ～ = 〜することを望む'},
+    {q:'___ cook is my hobby.',tr:'料理することが私の趣味です。',hint:'「料理すること」は？',ch:['Cook','Cooks','Cooking','To cook'],a:3,ex:'不定詞の名詞的用法（主語として）「To cook」。',gp:'📌 To cook = 料理すること（不定詞・名詞的用法）'},
+  ],
+  // ── NH2 Unit 3: 不定詞（形容詞的用法） ──
+  nh2_inf_adj:[
+    {q:'I have homework ___ do.',tr:'私にはやるべき宿題があります。',hint:'名詞を修飾する不定詞は？',ch:['do','doing','to do','did'],a:2,ex:'名詞を後ろから修飾する不定詞（形容詞的用法）。',gp:'📌 名詞 + to + 動詞原形 = 〜するための・すべき（形容詞的用法）'},
+    {q:'I need something ___ eat.',tr:'私は何か食べるものが必要です。',hint:'somethingを修飾する不定詞は？',ch:['eat','ate','eating','to eat'],a:3,ex:'something + to eat（何か食べるもの）形容詞的用法。',gp:'📌 something to eat = 何か食べるもの'},
+    {q:'She wants a book ___ read.',tr:'彼女は読む本がほしいです。',hint:'book を修飾する不定詞は？',ch:['read','reads','reading','to read'],a:3,ex:'a book + to read（読む本）形容詞的用法。',gp:'📌 a book to read = 読む本（to + 動詞原形が名詞を修飾）'},
+    {q:'Do you have time ___ talk?',tr:'話す時間はありますか？',hint:'time を修飾する不定詞は？',ch:['talk','talks','talking','to talk'],a:3,ex:'time + to talk（話す時間）形容詞的用法。',gp:'📌 time to talk = 話す時間'},
+    {q:'I\'m looking for a place ___ rest.',tr:'私は休む場所を探しています。',hint:'place を修飾する不定詞は？',ch:['rest','rests','resting','to rest'],a:3,ex:'a place + to rest（休む場所）形容詞的用法。',gp:'📌 a place to ～ = 〜する場所'},
+    {q:'He has a lot of things ___ .',tr:'彼にはやることがたくさんあります。',hint:'things を修飾する不定詞は？',ch:['do','does','doing','to do'],a:3,ex:'things + to do（やること）形容詞的用法。',gp:'📌 things to do = やること（不定詞・形容詞的用法）'},
+  ],
+  // ── NH2 Unit 3: 不定詞（副詞的用法） ──
+  nh2_inf_adv:[
+    {q:'She went to the store ___ buy milk.',tr:'彼女は牛乳を買いに店へ行きました。',hint:'「〜するために」は？',ch:['buy','buying','bought','to buy'],a:3,ex:'目的を表す不定詞（副詞的用法）「to buy」。',gp:'📌 go to ～ to + 動詞原形 = 〜するために行く（副詞的用法）'},
+    {q:'I\'m happy ___ hear that.',tr:'それを聞いて嬉しいです。',hint:'感情の原因を表す不定詞は？',ch:['hear','heard','hearing','to hear'],a:3,ex:'形容詞のあとに不定詞（副詞的用法）で感情の原因を表す。',gp:'📌 happy to ～ = 〜して嬉しい（感情の原因）'},
+    {q:'He studied hard ___ pass the exam.',tr:'彼は試験に合格するために一生懸命勉強しました。',hint:'目的を表す不定詞は？',ch:['pass','passing','passed','to pass'],a:3,ex:'「〜するために」は不定詞の副詞的用法。',gp:'📌 to + 動詞原形 = 〜するために（目的）'},
+    {q:'She was surprised ___ see him there.',tr:'彼女はそこで彼を見て驚きました。',hint:'感情の原因を表す不定詞は？',ch:['see','saw','seeing','to see'],a:3,ex:'surprised + to see（感情の原因）副詞的用法。',gp:'📌 surprised to ～ = 〜して驚く（感情の原因）'},
+    {q:'I came here ___ meet you.',tr:'私はあなたに会うためにここに来ました。',hint:'来た目的を表す不定詞は？',ch:['meet','met','meeting','to meet'],a:3,ex:'came + to meet（会うために来た）副詞的用法。',gp:'📌 to + 動詞原形 = 〜するために（目的）'},
+    {q:'He was glad ___ get the news.',tr:'彼はそのニュースを聞いて喜びました。',hint:'感情の原因は？',ch:['get','got','getting','to get'],a:3,ex:'glad + to get（感情の原因）副詞的用法。',gp:'📌 glad to ～ = 〜して喜ぶ（感情の原因）'},
+  ],
+  // ── NH2 Unit 4: must / must not ──
+  nh2_must:[
+    {q:'You ___ be quiet in the library.',tr:'図書館では静かにしなければなりません。',hint:'義務を表す助動詞は？',ch:['can','may','must','will'],a:2,ex:'「〜しなければならない」は「must + 動詞原形」。',gp:'📌 must + 動詞原形 = 〜しなければならない（義務）'},
+    {q:'You ___ run in the hallway.',tr:'廊下を走ってはいけません。',hint:'禁止を表す表現は？',ch:["must not","don't have to","cannot","should not"],a:0,ex:'「〜してはいけない」は「must not（mustn\'t）」。',gp:'📌 must not = 〜してはいけない（禁止）'},
+    {q:'She ___ wear a uniform at school.',tr:'彼女は学校で制服を着なければなりません。',hint:'義務を表す助動詞は？',ch:['can','may','must','will'],a:2,ex:'「〜しなければならない」は「must」。',gp:'📌 must + 動詞原形 = 〜しなければならない'},
+    {q:'You ___ eat or drink here.',tr:'ここでは飲食してはいけません。',hint:'禁止は？',ch:["must not","don't have to","can't help","should"],a:0,ex:'「〜してはいけない」は「must not」。',gp:'📌 must not = 絶対に〜してはいけない（強い禁止）'},
+    {q:'We ___ be late for school.',tr:'私たちは学校に遅刻してはいけません。',hint:'禁止を表す助動詞は？',ch:["must not","have to","don't have to","can"],a:0,ex:'禁止の「must not」。',gp:'📌 must not = 〜してはいけない（禁止）'},
+    {q:'___ I have to show my ticket?',tr:'チケットを見せなければなりませんか？',hint:'must の疑問文は？',ch:['Must','Have','Do','Should'],a:0,ex:'must の疑問文は「Must + 主語 + 動詞原形?」',gp:'📌 Must I ～? → Yes, you must. / No, you don\'t have to.'},
+  ],
+  // ── NH2 Unit 4: have to / don't have to ──
+  nh2_haveto:[
+    {q:'I ___ finish my homework today.',tr:'私は今日宿題を終わらせなければなりません。',hint:'義務を表す表現は？',ch:['have to','must not','should','can'],a:0,ex:'「〜しなければならない（義務）」は「have to + 動詞原形」。',gp:'📌 have to + 動詞原形 = 〜しなければならない'},
+    {q:'You ___ come if you\'re busy.',tr:'忙しければ来なくていいですよ。',hint:'「〜しなくていい」は？',ch:["must not","don't have to","have to","mustn't"],a:1,ex:'「〜しなくていい（不必要）」は「don\'t have to」。',gp:'📌 don\'t have to = 〜しなくてもいい（不必要）'},
+    {q:'She ___ wear a uniform today.',tr:'彼女は今日制服を着なくていいです。',hint:'「着なくていい」は？',ch:["must not wear","doesn't have to wear","has to wear","mustn't wear"],a:1,ex:'「〜しなくていい」は「doesn\'t have to + 動詞原形」。',gp:'📌 don\'t / doesn\'t have to = 〜しなくてもいい'},
+    {q:'Do I ___ bring anything?',tr:'何か持ってくる必要がありますか？',hint:'have to の疑問文は？',ch:['have to','must','should','need'],a:0,ex:'have to の疑問文は「Do + 主語 + have to + 動詞原形?」',gp:'📌 Do I have to ～? = 〜しなければなりませんか？'},
+    {q:'He ___ work on Sundays.',tr:'彼は日曜日に働かなければなりません。',hint:'三単現の have to は？',ch:['have to','has to','must to','should to'],a:1,ex:'三単現は「has to」。',gp:'📌 He/She/It → has to（have to の三単現）'},
+    {q:'must not と ___ have to は意味が違う。',tr:'must not と don\'t have to は意味が違う。',hint:'must not =禁止、don\'t have to =？',ch:['不必要','禁止','義務','許可'],a:0,ex:'must not = 禁止（してはいけない）、don\'t have to = 不必要（しなくていい）。',gp:'📌 must not（禁止）≠ don\'t have to（不必要）'},
+  ],
+  // ── NH2 Unit 5-6: 最上級 ──
+  nh2_sup:[
+    {q:'She is the ___ student in the class.',tr:'彼女はクラスで一番背が高い生徒です。',hint:'tall の最上級は？',ch:['taller','tall','tallest','most tall'],a:2,ex:'tall の最上級は「tallest」（the をつける）。',gp:'📌 the + 短い形容詞 + est = 最上級'},
+    {q:'This is the ___ movie I\'ve ever seen.',tr:'これは今まで見た中で一番面白い映画です。',hint:'interesting の最上級は？',ch:['more interesting','interestingest','most interesting','interesting'],a:2,ex:'長い形容詞の最上級は「most + 形容詞」。',gp:'📌 the most + 長い形容詞 = 最上級'},
+    {q:'He is the ___ in his family.',tr:'彼は家族の中で一番若い。',hint:'young の最上級は？',ch:['younger','most young','young','youngest'],a:3,ex:'young の最上級は「youngest」。',gp:'📌 young → younger → youngest'},
+    {q:'Mt. Fuji is the ___ mountain in Japan.',tr:'富士山は日本で一番高い山です。',hint:'high の最上級は？',ch:['higher','highly','most high','highest'],a:3,ex:'high の最上級は「highest」。',gp:'📌 high → higher → highest'},
+    {q:'She did ___ in the test.',tr:'彼女はテストで一番よくできました。',hint:'well の最上級は？（不規則！）',ch:['better','gooder','goodest','best'],a:3,ex:'well の最上級は「best」（不規則）。',gp:'📌 well → better → best（不規則）'},
+    {q:'This is the ___ expensive bag in the shop.',tr:'これはその店で一番高いかばんです。',hint:'expensive の最上級は？',ch:['most expensive','expensivest','more expensive','expensively'],a:0,ex:'長い形容詞は「most + 形容詞」。',gp:'📌 the most expensive = 最も高価な'},
+  ],
+  // ── NH2 Unit 5-6: as...as / how to ──
+  nh2_asas:[
+    {q:'She is ___ tall as her mother.',tr:'彼女はお母さんと同じくらい背が高いです。',hint:'「〜と同じくらい」は？',ch:['more','so','as','than'],a:2,ex:'「〜と同じくらい」は「as + 形容詞/副詞 + as」。',gp:'📌 as + 形容詞 + as ～ = 〜と同じくらい'},
+    {q:'This bag is as ___ as that one.',tr:'このかばんはあのかばんと同じくらい高い。',hint:'as...as の間は？',ch:['expensively','expensive','more expensive','most expensive'],a:1,ex:'as...as の間は形容詞の原級。',gp:'📌 as + 形容詞（原級）+ as（比較級・最上級は不可）'},
+    {q:'He can\'t run as ___ as Ken.',tr:'彼はケンほど速く走れません。',hint:'as...as の否定は？',ch:['fast','faster','fastest','fastly'],a:0,ex:'as...as の間は副詞の原級「fast」。',gp:'📌 not as + 形容詞/副詞 + as ～ = 〜ほど...でない'},
+    {q:'Do you know ___ to use this app?',tr:'このアプリの使い方を知っていますか？',hint:'「〜の仕方」は？',ch:['what','how','which','where'],a:1,ex:'「〜の仕方」は「how to + 動詞原形」。',gp:'📌 how to + 動詞原形 = 〜の仕方・〜する方法'},
+    {q:'Please tell me ___ to get to the station.',tr:'駅への行き方を教えてください。',hint:'「行き方」は？',ch:['what','which','where','how'],a:3,ex:'「行き方」は「how to get to」。',gp:'📌 how to get to ～ = 〜への行き方'},
+    {q:'She doesn\'t know ___ to start.',tr:'彼女はどこから始めればいいかわかりません。',hint:'「どこから始めるか」は？',ch:['how to','where to','what to','when to'],a:1,ex:'「どこで〜するか」は「where to」。',gp:'📌 where to = どこで/どこに（疑問詞 + to + 動詞原形）'},
+  ],
+  // ── NH2 Unit 7: 受動態（疑問文・否定文） ──
+  nh2_pass_q:[
+    {q:'English ___ in many countries.',tr:'英語は多くの国で話されています。',hint:'受動態の基本形は？',ch:['speaks','is speaking','is spoken','spoken'],a:2,ex:'受動態は「be動詞 + 過去分詞」。',gp:'📌 is/are + 過去分詞 = 〜される（現在受動態）'},
+    {q:'___ English spoken in Australia?',tr:'オーストラリアでは英語が話されていますか？',hint:'受動態の疑問文は？',ch:['Does','Is','Do','Has'],a:1,ex:'受動態の疑問文はbe動詞を文頭に出す。',gp:'📌 Is/Are + 主語 + 過去分詞? = 〜されていますか？'},
+    {q:'This book ___ written by Soseki.',tr:'この本は漱石によって書かれました。',hint:'過去の受動態は？',ch:['is','was','were','has been'],a:1,ex:'過去の受動態は「was/were + 過去分詞」。',gp:'📌 was/were + 過去分詞 = 〜された（過去受動態）'},
+    {q:'The window ___ broken by the ball.',tr:'その窓はボールによって割られていません。',hint:'受動態の否定文は？',ch:['is not broken','not broken','doesn\'t broken','isn\'t break'],a:0,ex:'受動態の否定は「be動詞 + not + 過去分詞」。',gp:'📌 is/are not + 過去分詞 = 〜されていない（受動態否定）'},
+    {q:'___ this picture painted by Picasso?',tr:'この絵はピカソによって描かれましたか？',hint:'過去受動態の疑問文は？',ch:['Is','Was','Were','Did'],a:1,ex:'過去受動態の疑問文は「Was/Were + 主語 + 過去分詞?」',gp:'📌 Was/Were + 主語 + 過去分詞? = 〜されましたか？'},
+    {q:'These cars ___ made in Japan.',tr:'これらの車は日本で作られていません。',hint:'複数・受動態の否定は？',ch:['is not','was not','are not','were not'],a:2,ex:'複数（These cars）の現在受動態否定は「are not」。',gp:'📌 are not + 過去分詞（複数主語・現在）'},
+  ],
+  // ── NH2 Unit 7: 受動態（by以外の前置詞） ──
+  nh2_pass_by:[
+    {q:'The mountain is covered ___ snow.',tr:'その山は雪に覆われています。',hint:'「〜で覆われている」の前置詞は？',ch:['by','with','in','of'],a:1,ex:'「〜で覆われている」は「covered with」。',gp:'📌 be covered with ～ = 〜で覆われている（with）'},
+    {q:'She is known ___ everyone in town.',tr:'彼女は町のみんなに知られています。',hint:'「〜に知られている」の前置詞は？',ch:['with','in','to','by'],a:2,ex:'「〜に知られている」は「known to」。',gp:'📌 be known to ～ = 〜に知られている（to）'},
+    {q:'The city is famous ___ its temples.',tr:'その町はお寺で有名です。',hint:'「〜で有名」の前置詞は？',ch:['by','with','for','in'],a:2,ex:'「〜で有名」は「famous for」。',gp:'📌 be famous for ～ = 〜で有名（for）'},
+    {q:'I\'m interested ___ English.',tr:'私は英語に興味があります。',hint:'「〜に興味がある」の前置詞は？',ch:['by','with','for','in'],a:3,ex:'「〜に興味がある」は「interested in」。',gp:'📌 be interested in ～ = 〜に興味がある（in）'},
+    {q:'The hall was filled ___ people.',tr:'ホールは人々でいっぱいでした。',hint:'「〜でいっぱい」の前置詞は？',ch:['by','with','for','in'],a:1,ex:'「〜でいっぱい」は「filled with」。',gp:'📌 be filled with ～ = 〜でいっぱい（with）'},
+    {q:'This castle was built ___ 1600.',tr:'このお城は1600年に建てられました。',hint:'年代の前置詞は？',ch:['by','with','in','for'],a:2,ex:'年代（年）の前置詞は「in」。建設者でなく時を表す。',gp:'📌 in + 年代 = 〜年に（byは行為者を表す）'},
+  ],
+  // ── NH2 総合問題（ボス用） ──
+  nh2_mix:[
+    {q:'She ___ visit Paris next summer.',tr:'彼女は来夏パリを訪れる予定です。',hint:'予定は be going to？ will？',ch:['is going to','will going to','goes to','going to'],a:0,ex:'「予定」は「be going to + 動詞原形」。',gp:'📌 be going to = 〜する予定（計画・予定）'},
+    {q:'I have a lot of things ___.',tr:'私にはやることがたくさんあります。',hint:'不定詞の形容詞的用法は？',ch:['do','doing','to do','did'],a:2,ex:'名詞を後ろから修飾する不定詞（形容詞的用法）。',gp:'📌 things to do = やること（形容詞的用法）'},
+    {q:'___ it rains tomorrow, we\'ll cancel the event.',tr:'もし明日雨が降ったら、イベントを中止します。',hint:'条件の接続詞は？',ch:['When','Because','If','That'],a:2,ex:'条件を表す接続詞は「If」。',gp:'📌 If + 現在形, will ～ = もし〜なら'},
+    {q:'You ___ use your phone in class.',tr:'授業中に携帯を使ってはいけません。',hint:'禁止は？',ch:["must not","don't have to","have to","should"],a:0,ex:'「〜してはいけない」は「must not」。',gp:'📌 must not = 〜してはいけない（禁止）'},
+    {q:'Tokyo is the ___ city in Japan.',tr:'東京は日本で一番大きい都市です。',hint:'large の最上級は？',ch:['large','larger','largest','most large'],a:2,ex:'large の最上級は「largest」（the をつける）。',gp:'📌 the largest = 最も大きい（最上級）'},
+    {q:'This song ___ loved by many people.',tr:'この歌は多くの人に愛されています。',hint:'受動態の基本形は？',ch:['loves','is loved','is loving','loved'],a:1,ex:'受動態は「be動詞 + 過去分詞」。',gp:'📌 is + 過去分詞 = 〜される（現在受動態）'},
+  ],
+};
+
+let heroMaxHP=30,heroHP=30,totalScore=0;
+let areaIdx=0,enemyIdx=0;
+let curArea=null,curEnemy=null;
+let eMaxHP=0,eHP=0;
+let qs=[],qIdx=0,wrongs=[],answered=false,phase=0;
+let cleared=[];
+let storyTimer=null;
+
+/* ─── UTILS ─── */
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function show(id){
+  const flex=['map-screen'];
+  ['title-screen','map-screen','battle-screen','event-screen','gameover-screen','ending-screen'].forEach(s=>{
+    document.getElementById(s).style.display= s===id ? (flex.includes(s)?'block':'block') : 'none';
+  });
+}
+
+/* ─── SAVE / LOAD ─── */
+const SAVE_KEY='gq_rpg_save';
+
+function saveGame(){
+  try{
+    localStorage.setItem(SAVE_KEY,JSON.stringify({
+      totalScore, cleared, heroHP, heroMaxHP
+    }));
+  }catch(e){}
+}
+
+function loadSave(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw)return null;
+    return JSON.parse(raw);
+  }catch(e){return null;}
+}
+
+function resetSave(){
+  if(!confirm('セーブデータを消してもよいですか？'))return;
+  try{localStorage.removeItem(SAVE_KEY);}catch(e){}
+  document.getElementById('continue-wrap').style.display='none';
+}
+
+function initTitle(){
+  const save=loadSave();
+  if(save&&save.cleared&&save.cleared.length>0){
+    document.getElementById('continue-wrap').style.display='block';
+    const lastArea=AREAS.filter(a=>save.cleared.includes(a.id)).pop();
+    const nextIdx=save.cleared.length;
+    const nextArea=nextIdx<AREAS.length?AREAS[nextIdx]:null;
+    document.getElementById('save-info').textContent=
+      '✅ クリア済：'+save.cleared.length+'/'+AREAS.length+' エリア'
+      +(nextArea?'\n▶ 次：'+nextArea.name:'  🏆 全クリア！')
+      +'\n⭐ スコア：'+save.totalScore+'pt';
+  }else{
+    document.getElementById('continue-wrap').style.display='none';
+  }
+}
+
+function continueAdventure(){
+  const save=loadSave();
+  if(!save)return;
+  totalScore=save.totalScore||0;
+  cleared=save.cleared||[];
+  heroHP=save.heroHP||heroMaxHP;
+  heroMaxHP=save.heroMaxHP||30;
+  showMap();
+}
+
+/* ─── TITLE ─── */
+function startAdventure(){heroHP=heroMaxHP;totalScore=0;cleared=[];saveGame();showMap();}
+
+/* ─── MAP ─── */
+function showMap(){show('map-screen');buildMap();}
+function buildMap(){
+  document.getElementById('map-score').textContent=totalScore;
+  const wrap=document.getElementById('map-nodes');wrap.innerHTML='';
+
+  // 文法の森グループのヘッダーを挿入
+  let forestHeaderAdded=false;
+
+  AREAS.forEach((a,i)=>{
+    const isC=cleared.includes(a.id);
+    const isNow=!isC&&(i===0||cleared.includes(AREAS[i-1].id));
+    const isL=!isC&&!isNow;
+
+    // 文法の森グループのヘッダー
+    if(a.stageGroup==='forest'&&!forestHeaderAdded){
+      forestHeaderAdded=true;
+      const forestCleared=AREAS.filter(x=>x.stageGroup==='forest'&&cleared.includes(x.id)).length;
+      const forestTotal=AREAS.filter(x=>x.stageGroup==='forest').length;
+      const hdr=document.createElement('div');
+      hdr.style.cssText='font-family:"Fredoka One",cursive;font-size:13px;color:#22c55e;padding:6px 4px 4px;display:flex;align-items:center;gap:8px;';
+      hdr.innerHTML=`🌲 文法の森 <span style="font-size:11px;font-family:Nunito,sans-serif;font-weight:800;background:#052e16;border:1px solid #22c55e;border-radius:10px;padding:2px 8px;color:#86efac">${forestCleared}/${forestTotal} ステージ</span>`;
+      wrap.appendChild(hdr);
+    }
+
+    // 魔法学校グループのヘッダー
+    if(a.stageGroup==='dungeon'&&(i===0||AREAS[i-1].stageGroup!=='dungeon')){
+      const dungeonCleared=AREAS.filter(x=>x.stageGroup==='dungeon'&&cleared.includes(x.id)).length;
+      const dungeonTotal=AREAS.filter(x=>x.stageGroup==='dungeon').length;
+      const hdr2=document.createElement('div');
+      hdr2.style.cssText='font-family:"Fredoka One",cursive;font-size:13px;color:#818cf8;padding:10px 4px 4px;display:flex;align-items:center;gap:8px;';
+      hdr2.innerHTML=`🏫 魔法学校（中2） <span style="font-size:11px;font-family:Nunito,sans-serif;font-weight:800;background:#1e1b4b;border:1px solid #6366f1;border-radius:10px;padding:2px 8px;color:#a5b4fc">${dungeonCleared}/${dungeonTotal} ステージ</span>`;
+      wrap.appendChild(hdr2);
+    }
+
+    // 森以外グループのヘッダー
+    if(!a.stageGroup&&(i===0||AREAS[i-1].stageGroup==='forest'||AREAS[i-1].stageGroup==='dungeon')){
+      const sep=document.createElement('div');
+      sep.style.cssText='font-family:"Fredoka One",cursive;font-size:13px;color:#a78bfa;padding:10px 4px 4px;';
+      sep.textContent='⚔️ その先のダンジョン';
+      wrap.appendChild(sep);
+    }
+
+    const d=document.createElement('div');
+    // 森ステージはやや小さめに
+    const isForest=!!a.stageGroup;
+    d.className='map-node'+(isL?' locked':isC?' cleared':isNow?' current-node':'');
+    if(isForest)d.style.padding='10px 12px';
+    d.innerHTML=`<div class="node-icon" style="font-size:${isForest?'26px':'34px'};min-width:${isForest?'38px':'46px'}">${a.icon}</div>
+      <div class="node-info">
+        <div class="node-name" style="color:${a.color};font-size:${isForest?'13px':'15px'}">${a.name}</div>
+        <div class="node-desc">レベル：${a.lv}　敵：${a.enemies.map(e=>e.catName).join(' / ')}</div>
+      </div>
+      <div class="node-badge ${isC?'b-clear':isNow?'b-now':'b-lock'}">${isC?'✅':isNow?'▶ 挑戦':'🔒'}</div>`;
+    if(!isL)d.onclick=()=>enterArea(i);
+    wrap.appendChild(d);
+  });
+  document.getElementById('map-sub').textContent=cleared.length===AREAS.length?'全エリアクリア！':'行き先を選ぼう';
+}
+
+/* ─── ENTER AREA ─── */
+function enterArea(i){areaIdx=i;enemyIdx=0;curArea=AREAS[i];startEnemy();}
+
+function startEnemy(){
+  curEnemy=curArea.enemies[enemyIdx];
+  eMaxHP=curEnemy.hp;eHP=curEnemy.hp;
+  qs=shuffle([...(QB[curEnemy.cat]||[])]).slice(0,5);
+  qIdx=0;wrongs=[];answered=false;phase=0;
+
+  show('battle-screen');
+  document.getElementById('area-nm').textContent=curArea.name;
+  document.getElementById('battle-sc').textContent=totalScore;
+  document.getElementById('scene-bg').style.background=curArea.bg;
+
+  const ea=document.getElementById('e-art');
+  ea.textContent=curEnemy.art;ea.className='e-art';
+  ea.style.filter=`drop-shadow(0 0 14px ${curEnemy.glow})`;
+  document.getElementById('e-name').textContent=curEnemy.name;
+  document.getElementById('e-name').style.color=curEnemy.color;
+  updEHP();updHHP();buildPips();
+
+  document.getElementById('q-card').style.display='none';
+  document.getElementById('choices').style.display='none';
+  document.getElementById('exp-box').className='exp-box';
+  document.getElementById('next-btn').style.display='none';
+
+  const intro=enemyIdx===0?curArea.intro:`${curEnemy.name} が現れた！\n「${curEnemy.catName}」の魔法で戦え！`;
+  typeStory(intro,()=>{
+    document.getElementById('next-btn').style.display='block';
+    document.getElementById('next-btn').textContent='戦う！ ⚔️';
+    phase=1;
+  });
+}
+
+/* ─── PIPS ─── */
+function buildPips(){
+  const c=document.getElementById('pips');c.innerHTML='';
+  qs.forEach((_,i)=>{const p=document.createElement('div');p.className='pip'+(i===0?' cur':'');p.id='pip-'+i;c.appendChild(p);});
+}
+function updPips(){qs.forEach((_,i)=>{const p=document.getElementById('pip-'+i);if(!p)return;p.className=i<qIdx?'pip done':i===qIdx?'pip cur':'pip';});}
+
+/* ─── TYPEWRITER ─── */
+function typeStory(text,cb){
+  clearInterval(storyTimer);
+  const b=document.getElementById('story-box');b.innerHTML='';let i=0;
+  storyTimer=setInterval(()=>{
+    if(i<text.length){b.innerHTML=text.slice(0,++i).replace(/\n/g,'<br>')+'<span class="story-cursor"></span>';}
+    else{clearInterval(storyTimer);b.innerHTML=text.replace(/\n/g,'<br>');if(cb)cb();}
+  },26);
+}
+
+/* ─── ON NEXT ─── */
+function onNext(){
+  if(phase===1){
+    document.getElementById('next-btn').style.display='none';
+    document.getElementById('q-card').style.display='block';
+    document.getElementById('choices').style.display='grid';
+    showQ();phase=2;
+  } else if(phase===3){
+    document.getElementById('exp-box').className='exp-box';
+    document.getElementById('next-btn').style.display='none';
+    qIdx++;updPips();
+    if(heroHP<=0){gameOver();return;}
+    if(eHP<=0){enemyDown();return;}
+    if(qIdx>=qs.length){enemyDown();return;}
+    showQ();phase=2;
+  }
+}
+
+/* ─── SHOW Q ─── */
+function showQ(){
+  const q=qs[qIdx];answered=false;
+  document.getElementById('q-lbl').textContent='問題 '+(qIdx+1)+' / '+qs.length;
+  document.getElementById('q-txt').textContent=q.q;
+  document.getElementById('q-tr').textContent=q.tr||'';
+  document.getElementById('q-hint').textContent=q.hint?'💡 '+q.hint:'';
+  document.getElementById('exp-box').className='exp-box';
+  const ch=document.getElementById('choices');ch.innerHTML='';
+  q.ch.forEach((c,i)=>{
+    const b=document.createElement('button');b.className='ch-btn';b.textContent=c;
+    b.onclick=()=>answerQ(i,b);ch.appendChild(b);
+  });
+}
+
+/* ─── ANSWER ─── */
+function answerQ(idx,btn){
+  if(answered)return;answered=true;
+  const q=qs[qIdx];
+  document.querySelectorAll('.ch-btn').forEach(b=>b.disabled=true);
+  const ok=idx===q.a;
+  btn.classList.add(ok?'correct':'wrong');
+  if(!ok)document.querySelectorAll('.ch-btn')[q.a].classList.add('correct');
+
+  if(ok){
+    playSound('correct');
+    const dmg=Math.max(3,Math.ceil(eMaxHP/qs.length*1.2));
+    eHP=Math.max(0,eHP-dmg);totalScore+=10;
+    document.getElementById('battle-sc').textContent=totalScore;
+    saveGame();
+    anim('h-art','attack');setTimeout(()=>anim('e-art','shake'),220);
+    popup('+'+dmg,'good');updEHP();
+    typeStory('⚔️ 魔法が命中！ '+dmg+' ダメージ！\n'+(eHP<=0?curEnemy.name+' を倒した！':'敵のHPが減った！'),()=>showExp(q,true));
+  } else {
+    playSound('wrong');
+    const dmg=curEnemy.atk;heroHP=Math.max(0,heroHP-dmg);
+    wrongs.push({q:q.q,a:q.ch[q.a]});
+    anim('e-art','shake');setTimeout(()=>anim('h-art','hurt'),200);
+    popup('-'+dmg,'bad');updHHP();
+    typeStory('💥 魔法がはずれた！\n勇者は '+dmg+' ダメージを受けた！'+(heroHP<=0?'\n勇者は倒れた…':''),()=>showExp(q,false));
+  }
+}
+
+function showExp(q,ok){
+  const b=document.getElementById('exp-box');
+  b.className='exp-box show '+(ok?'ok':'ng');
+  document.getElementById('exp-ttl').textContent=ok?'✅ 正解！':'❌ 不正解';
+  document.getElementById('exp-body').textContent=q.ex||'';
+  document.getElementById('exp-gp').textContent=q.gp||'';
+  document.getElementById('next-btn').style.display='block';
+  document.getElementById('next-btn').textContent=heroHP<=0?'…':'続ける →';
+  phase=3;
+}
+
+/* ─── ANIM / POPUP ─── */
+function anim(id,cls){
+  const e=document.getElementById(id);
+  const base=e.className.replace(/\s*(attack|hurt|shake|dead)/g,'').trim();
+  e.className=base+' '+cls;
+  setTimeout(()=>{e.className=base;},500);
+}
+function popup(txt,cls){
+  const bg=document.getElementById('scene-bg');
+  const p=document.createElement('div');p.className='dmg-pop '+cls;p.textContent=txt;
+  bg.appendChild(p);setTimeout(()=>p.remove(),800);
+}
+
+/* ─── HP BARS ─── */
+function updEHP(){
+  const pct=Math.max(0,eHP/eMaxHP*100);
+  document.getElementById('e-hp-fill').style.width=pct+'%';
+  document.getElementById('e-hp-v').textContent=eHP+'/'+eMaxHP;
+}
+function updHHP(){
+  const pct=Math.max(0,heroHP/heroMaxHP*100);
+  document.getElementById('hero-hp-bar').style.width=pct+'%';
+  document.getElementById('hero-hp-val').textContent=heroHP+'/'+heroMaxHP;
+  document.getElementById('hero-hp-bar').style.background=
+    pct>50?'linear-gradient(90deg,#ef4444,#f97316)':
+    pct>25?'linear-gradient(90deg,#f97316,#fbbf24)':'linear-gradient(90deg,#dc2626,#ef4444)';
+}
+
+/* ─── ENEMY DOWN ─── */
+function enemyDown(){
+  playSound('level');
+  document.getElementById('e-art').className='e-art dead';
+  setTimeout(()=>{
+    enemyIdx++;
+    if(enemyIdx<curArea.enemies.length){
+      heroHP=Math.min(heroMaxHP,heroHP+4);updHHP();
+      setTimeout(startEnemy,700);
+    } else {
+      areaCleared();
+    }
+  },600);
+}
+
+/* ─── AREA CLEAR ─── */
+function areaCleared(){
+  cleared.push(curArea.id);
+  saveGame();
+  if(cleared.length===AREAS.length){playSound('fanfare');setTimeout(showEnding,800);return;}
+  playSound('level');
+  const heal=Math.floor(heroMaxHP*.35);
+  heroHP=Math.min(heroMaxHP,heroHP+heal);
+  const sc=qs.length-wrongs.length,pct=sc/qs.length;
+  show('event-screen');
+  document.getElementById('ev-art').textContent=pct===1?'🏆':pct>=.6?'🎉':'😤';
+  document.getElementById('ev-title').textContent=curArea.name+' クリア！';
+  document.getElementById('ev-score').textContent=totalScore+'pt';
+  document.getElementById('ev-stars').textContent=Array.from({length:5},(_,i)=>i<Math.round(pct*5)?'⭐':'☆').join('');
+  document.getElementById('ev-msg').textContent=
+    curArea.clear+'\n\n✨ 回復魔法！ HP が '+heal+' 回復した！\n（現在 HP: '+heroHP+'/'+heroMaxHP+'）';
+  if(wrongs.length>0){
+    document.getElementById('ev-wrong').style.display='block';
+    document.getElementById('ev-wrong-list').innerHTML=wrongs.map(w=>`<div class="wrong-item">✖ ${w.q}<br>　→ 正解：<strong>${w.a}</strong></div>`).join('');
+  } else {document.getElementById('ev-wrong').style.display='none';}
+}
+function onEvBtn(){showMap();}
+
+/* ─── GAME OVER ─── */
+function gameOver(){
+  playSound('boss');show('gameover-screen');
+  document.getElementById('go-msg').textContent=
+    curEnemy.name+' に敗れてしまった…\n諦めないで！もう一度挑戦しよう！\n\n復習してリベンジだ！';
+}
+function retryArea(){heroHP=heroMaxHP;updHHP();enterArea(areaIdx);}
+
+/* ─── ENDING ─── */
+function showEnding(){
+  show('ending-screen');
+  document.getElementById('end-score').textContent=totalScore+'pt';
+  document.getElementById('end-msg').textContent=
+    'ついに魔法学校の魔王を打ち倒した！！\n世界に平和が戻った！\n\n君は真の「文法の勇者」だ！\nNEW ME 中1・New Horizon 中2\nすべての文法魔法を使いこなした英語の騎士！\n\nこれからも英語の修行を続けよう！';
+}
+function backTitle(){show('title-screen');initTitle();}
+
+// ページ読み込み時にセーブ確認
+initTitle();
+</script>
+</body>
+</html>
